@@ -10,11 +10,11 @@
 window.AUTOLOTL_FIREBASE = {
   owner: "omer.kamran001@gmail.com",
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
+    apiKey: "AIzaSyC9n4OWp31iBtbqFAtZH6j1k6djSja22J0",
+    authDomain: "autolotl.firebaseapp.com",
+    projectId: "autolotl",
+    storageBucket: "autolotl.firebasestorage.app",
+    messagingSenderId: "924616709046",
+    appId: "1:924616709046:web:819c6f19923bd987d0e717"
   }
 };
