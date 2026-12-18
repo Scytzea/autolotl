@@ -208,7 +208,7 @@ pre#code{margin:0;font-size:12.5px;line-height:1.45;max-height:calc(100vh - 250p
     <div id="saved"></div>
     <p class="note">Routes above are saved in this browser only.</p>
     <h2 style="font-size:17px;margin:22px 0 4px">Team library</h2>
-    <p class="note" style="margin:0 0 10px">Shared with everyone in the program who opens this app. Save a route here and every team can open it.</p>
+    <p class="note" style="margin:0 0 10px">Routes saved here are locked with your team's join code. Only your team and the app owner can open them.</p>
     <div class="row"><label class="note" style="margin:0;display:grid;gap:2px">Your team<input id="tmName" list="tmList" placeholder="e.g. 15442X" style="width:140px;font-size:16px"></label><datalist id="tmList"></datalist>
       <button id="tmSave" class="pri" style="align-self:end">Save current route to team library</button>
       <label class="note" style="margin:0 0 0 auto;display:grid;gap:2px">Show<select id="tmFilter"><option value="">All teams</option></select></label></div>
@@ -224,7 +224,7 @@ pre#code{margin:0;font-size:12.5px;line-height:1.45;max-height:calc(100vh - 250p
       <p class="note" style="margin:-4px 0 10px">Give a team's join code to its members. They type it under Team library to see that team. Changing a code re-locks that team's routes with the new one and removes everyone who joined with the old code.</p>
       <div class="scroll"><table id="accTable" style="border-collapse:collapse;font-size:13px;width:100%"></table></div>
       <h3 style="font-size:13px;margin:12px 0 4px">People who've opened Autolotl</h3><div id="accSeen" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-      <p class="note" style="margin:4px 0 0">Editors show up here after they open the app once. Viewers and Commenters can't be listed, so give them a join code instead.</p>
+      <p class="note" style="margin:4px 0 0">People show up here after they sign in once.</p>
       <div class="row" style="margin-top:10px;position:relative"><input id="accSearch" placeholder="Add a person: type a name or email" style="flex:1;font-size:16px" autocomplete="off"><div id="accHits" style="width:100%;display:grid;gap:4px"></div></div>
       <p class="note" id="accMsg" role="status"></p>
     </div>
@@ -913,7 +913,7 @@ function simToggles(upto){
     if(on&&k>=0&&st[k]!==ac){st[k]=ac;log.push({i,k,c:ac})}}
   return {cols:st,log};
 }
-function togglesSVG(){const {cols}=simToggles(play?play.step:(sel>=0?sel:null));
+function togglesSVG(){const {cols}=simToggles(play?play.step:VMODE==='run'?-1:(sel>=0?sel:null)); // Running view before Run/after Reset: toggles start yellow
   return TOGS.map((t,i)=>{const [x,y,w,h]=t.r;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${TCOL[cols[i]]}" stroke="#15191c" stroke-width="0.3"><title>${vName(i)} toggle: ${TNAME[cols[i]]}</title></rect>`}).join('')}
 function renderToggles(){const {log}=simToggles(null);
   $('togLab').textContent=log.length?'Toggles: '+log.map(l=>`${vName(l.k).toLowerCase()} → ${TNAME[l.c]} (step ${l.i+1})`).join(', '):'Toggles: not touched';
@@ -1114,7 +1114,7 @@ async function renderAcc(){if(!IS_OWNER)return;const teams=accTeamsAll(),ids=Obj
   $('accTeams').innerHTML=teams.map(t=>`<span>${esc(t)}${(ACC.teams||[]).includes(t)?`<button data-accrmteam="${esc(t)}" aria-label="Remove team ${esc(t)}">✕</button>`:''}</span>`).join('')||'<span class="note" style="border:0;background:none">No teams yet</span>';
   let ps={};try{if(USR&&ids.length)ps=await USR.profiles(ids)||{}}catch{}
   const nm=id=>{const p=ps[id]||{};return p.name||p.email||'Someone'},em=id=>{const p=ps[id]||{};return p.name&&p.email?p.email:''};
-  $('accTable').innerHTML=ids.length?`<thead><tr><th>Person</th>${teams.map(t=>`<th>${esc(t)}</th>`).join('')}<th></th></tr></thead><tbody>${ids.map(id=>`<tr><td><b>${esc(nm(id))}</b><br><span class="note">${esc(em(id))}</span></td>${teams.map(t=>`<td><input type="checkbox" aria-label="${esc(nm(id))} sees ${esc(t)}" data-accm="${esc(id)}" data-acct="${esc(t)}" ${(ACC.members[id]||[]).includes(t)?'checked':''}></td>`).join('')}<td><button data-accrm="${esc(id)}" aria-label="Remove ${esc(nm(id))}">✕</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">Nobody added yet, so everyone sees every team. Add people below.</td></tr></tbody>'}
+  $('accTable').innerHTML=ids.length?`<thead><tr><th>Person</th>${teams.map(t=>`<th>${esc(t)}</th>`).join('')}<th></th></tr></thead><tbody>${ids.map(id=>`<tr><td><b>${esc(nm(id))}</b><br><span class="note">${esc(em(id))}</span></td>${teams.map(t=>`<td><input type="checkbox" aria-label="${esc(nm(id))} sees ${esc(t)}" data-accm="${esc(id)}" data-acct="${esc(t)}" ${(ACC.members[id]||[]).includes(t)?'checked':''}></td>`).join('')}<td><button data-accrm="${esc(id)}" aria-label="Remove ${esc(nm(id))}">✕</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">Nobody added. Join codes decide who sees each team, so this is optional.</td></tr></tbody>'}
 (async()=>{const c=window.claude;if(!c||!c.use)return;let u=null;try{u=await c.use('user')}catch{}USR=u;
   if(u){try{IS_OWNER=!!(await u.isOwner())}catch{}try{ME=await u.id()}catch{}}
   let db=null;try{db=await c.use('db')}catch{}if(!db)return;
