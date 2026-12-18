@@ -62,7 +62,7 @@ body.runview #wrap{width:min(100%,calc(100vh - 230px))}
   <nav id="tabs" aria-label="Views">
     <button data-tab="spots">Field editor</button><button data-tab="code" class="on">Code</button><button data-tab="import">Import code</button><button data-tab="saved">Saved routes</button><button data-tab="robot">Robot</button>
   </nav>
-  <div class="hist"><button id="authBtn" hidden title="Sign in to save routes with your team">Sign in</button><button id="themeBtn" title="Switch between light and dark mode" aria-label="Switch light or dark mode">◐</button><button id="undo" aria-label="Undo">↶ Undo</button><button id="redo" aria-label="Redo">↷ Redo</button></div>
+  <div class="hist"><button id="helpBtn" title="How to use Autolotl (?)" aria-label="Help: how to use Autolotl" style="font-weight:700;min-width:36px">?</button><button id="authBtn" hidden title="Sign in to save routes with your team">Sign in</button><button id="themeBtn" title="Switch between light and dark mode" aria-label="Switch light or dark mode">◐</button><button id="undo" aria-label="Undo">↶ Undo</button><button id="redo" aria-label="Redo">↷ Redo</button></div>
 </header>
 
 <style>
@@ -270,6 +270,26 @@ body.runview .app{grid-template-columns:minmax(0,1fr) minmax(320px,0.75fr)!impor
   </form>
 </div></div>
 <style>#obModal{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:30;padding:16px}#obModal[hidden]{display:none}#obModal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:420px;width:100%}#obModal h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:26px}</style>
+<div id="helpModal" hidden role="dialog" aria-modal="true" aria-labelledby="hpTitle"><div class="hpBox">
+  <nav id="hpNav" aria-label="Help topics"></nav>
+  <div class="hpMain">
+    <div class="hpHead"><h2 id="hpTitle">Help</h2><kbd id="hpKey" hidden></kbd><button id="hpClose" aria-label="Close help">✕</button></div>
+    <svg id="hpDemo" viewBox="0 0 160 100" role="img" aria-label="Animated demo"></svg>
+    <ol id="hpSteps"></ol>
+    <div class="row" style="margin:0;justify-content:space-between;align-items:center"><button id="hpPrev">← Back</button><label class="note" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="hpAuto"> Show this guide when I start a new route</label><button id="hpNext" class="pri">Next →</button></div>
+  </div>
+</div></div>
+<style>#helpModal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:31;padding:16px}#helpModal[hidden]{display:none}
+.hpBox{background:var(--card);border:1px solid var(--line);border-radius:14px;width:min(980px,100%);max-height:94vh;display:grid;grid-template-columns:220px 1fr;overflow:hidden}
+#hpNav{border-right:1px solid var(--line);padding:12px 8px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+#hpNav .hpG{font-size:11px;text-transform:uppercase;letter-spacing:.06em;opacity:.6;margin:10px 8px 4px}#hpNav .hpG:first-child{margin-top:2px}
+#hpNav button{text-align:left;border:0;background:none;padding:7px 10px;border-radius:8px;font-size:14px}#hpNav button.on{background:var(--pink,#ee92ed);color:#15191c}
+.hpMain{padding:16px 20px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.hpHead{display:flex;align-items:center;gap:10px}.hpHead h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:24px;margin:0;flex:1}
+.hpHead kbd{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px}
+#hpDemo{width:100%;border-radius:10px;display:block;background:#15191c;aspect-ratio:16/10}
+#hpSteps{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}
+@media(max-width:700px){.hpBox{grid-template-columns:1fr}#hpNav{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);max-height:30vh}#hpNav .hpG{width:100%}}</style>
 <div id="fsModal" hidden role="dialog" aria-modal="true" aria-labelledby="fsTitle"><div class="box">
   <h2 id="fsTitle">Field setup</h2>
   <p class="note" style="margin:0 0 6px">Match the coordinates your code uses. Directions are as the field is shown right now. The route stays where it is on the field; only the numbers in the code change.</p>
@@ -395,7 +415,7 @@ function canon(l){const rep=(n,c)=>{if(n&&n!==c&&l.startsWith(n+'.'))l=c+l.slice
   if(NM.piston&&NM.piston!=='wedge'&&l.startsWith(NM.piston+'.set_value('))l='wedge'+l.slice(NM.piston.length);
   return l}
 const MODES=[['fwd','Drive forward','F'],['back','Drive backward','B'],['grab','Grab pin (back)','G'],['score','Score on goal','C'],['turn','Turn to face','T'],['start','Set start','S'],['edit','Edit field','E']];
-const ADDS=[['turn','Turn to heading'],['grab','Grab nearest pin'],['score','Score on nearest goal'],['height','Height'],['claw:close','Claw close'],['claw:open','Claw open'],['roll:on','Rollers on'],['roll:off','Rollers off'],['roll:rev','Rollers reverse'],['wedge','Wedge'],['wait','Wait until done'],['delay','Delay'],['reset','Distance reset'],['coast','Lift coast'],['raw','Raw code']];
+const ADDS=[['turn','Turn to heading'],['height','Height'],['claw:close','Claw close'],['claw:open','Claw open'],['roll:on','Rollers on'],['roll:off','Rollers off'],['roll:rev','Rollers reverse'],['wedge','Wedge'],['wait','Wait until done'],['delay','Delay'],['reset','Distance reset'],['coast','Lift coast'],['raw','Raw code']];
 
 let S, hist=[], future=[], sel=-1, mode='fwd', codeMirror=false;
 
@@ -1024,7 +1044,7 @@ let locRen=null;
 function renderSaved(){const o=loadAll(),ks=Object.keys(o);$('saved').innerHTML=ks.length?ks.map(k=>locRen===k?`<div class="saved"><input data-lrenin="${esc(k)}" value="${esc(k)}" aria-label="New route name" style="flex:1;font-size:16px"><button class="pri" data-lrenok="${esc(k)}">Save</button><button data-lrenx>Cancel</button></div>`:`<div class="saved"><span>${esc(k)} · ${o[k].kind==='skills'?'Skills':'Match'} · ${o[k].steps.length} steps</span><button data-load="${esc(k)}">Open</button><button data-lren="${esc(k)}">Rename</button><button data-rdel="${esc(k)}" aria-label="Delete">✕</button></div>`).join(''):'<p class="note">Nothing saved yet.</p>';
   const ri=$('saved').querySelector('[data-lrenin]');if(ri){ri.focus();ri.select()}}
 $('saveR').onclick=()=>{const o=loadAll();o[S.name]=JSON.parse(JSON.stringify(S));if(!storeAll(o))$('saveR').textContent='Storage unavailable';renderSaved()};
-$('newR').onclick=()=>{commit();const sp=S.spots;S=blank(S.kind);S.spots=sp;sel=-1;renderAll()};
+$('newR').onclick=()=>{commit();const sp=S.spots;S=blank(S.kind);S.spots=sp;sel=-1;renderAll();if(helpOnNew())openHelp('fwd')};
 $('saved').addEventListener('click',e=>{const l=e.target.closest('[data-load]'),d=e.target.closest('[data-rdel]'),o=loadAll();
   if(l&&o[l.dataset.load]){commit();S=dropOld(o[l.dataset.load]);sel=-1;renderAll()}
   if(d){delete o[d.dataset.rdel];storeAll(o);renderSaved()}});
@@ -1382,6 +1402,119 @@ $('pfModal').addEventListener('keydown',e=>{if(e.key==='Escape')$('pfModal').hid
   db.collection('profiles').onSnapshot(s=>{RAWP=s.docs.map(d=>({id:d.id,...(d.data()||{})}));decodeProfiles()},()=>{})})();
 mergeProfiles();
 try{const a=JSON.parse(localStorage.getItem(APK)||'null');if(a&&a.names)applyProfile(a,true)}catch{}
+
+/* ---------- help guide: looping animated demos ---------- */
+const HC={bg:'#15191c',fld:'#22282d',grid:'#2f363c',pink:'#ff2e7e',blue:'#5fd0ff',yel:'#f5d33b',red:'#e0414a',bl2:'#3b9be0',green:'#7dffb2',txt:'#dff1f7',dim:'#8a9aa6',lt:'#ee92ed'};
+const hcl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),hph=(t,a,b)=>hcl((t-a)/(b-a)),hez=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2,hlp=(a,b,k)=>a+(b-a)*k;
+const hP=(a,b,k)=>({x:hlp(a.x,b.x,k),y:hlp(a.y,b.y,k)}),hAng=(a,b)=>Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI;
+const hE=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// drawing pieces (field area is 4..96 x 4..96, side panel 102..156)
+const H={
+  field:(nums)=>{let g=`<rect x="0" y="0" width="160" height="100" fill="${HC.bg}"/><rect x="4" y="4" width="92" height="92" rx="2" fill="${HC.fld}"/>`;for(let i=1;i<4;i++){const v=4+i*23;g+=`<line x1="${v}" y1="4" x2="${v}" y2="96" stroke="${HC.grid}" stroke-width=".4"/><line x1="4" y1="${v}" x2="96" y2="${v}" stroke="${HC.grid}" stroke-width=".4"/>`}
+    if(nums)nums.forEach((n,i)=>{g+=`<text x="${4+i*23}" y="99.3" font-size="2.6" fill="${HC.dim}" text-anchor="middle">${hE(n)}</text>`});return g},
+  robot:(x,y,h,o={})=>`<g transform="translate(${x} ${y}) rotate(${h})" opacity="${o.op??1}"><rect x="-6.5" y="-6.5" width="13" height="13" rx="1.6" fill="#dff1f733" stroke="${HC.txt}" stroke-width=".7"/><path d="M-3 -6.5 L0 -9.6 L3 -6.5" fill="${HC.txt}"/>${o.hold?`<circle cx="0" cy="${o.front?-4:4}" r="2.1" fill="${HC.yel}" stroke="#15191c" stroke-width=".5"/>`:''}<circle cx="0" cy="${o.front?-9:9}" r="${o.ring?2.2:0}" fill="none" stroke="${HC.pink}" stroke-width=".5" stroke-dasharray="1 .8"/></g>`,
+  pin:(x,y,op=1)=>`<circle cx="${x}" cy="${y}" r="2.1" fill="${HC.yel}" stroke="#15191c" stroke-width=".5" opacity="${op}"/>`,
+  goal:(x,y,n,c,pulse=0)=>`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="${c==='r'?HC.red:c==='b'?HC.bl2:'#15191c'}" stroke="${n?HC.yel:'#5a646c'}" stroke-width=".7"/>${pulse?`<rect x="${x-5-pulse*3}" y="${y-5-pulse*3}" width="${10+pulse*6}" height="${10+pulse*6}" rx="3" fill="none" stroke="${HC.lt}" stroke-width=".6" opacity="${1-pulse}"/>`:''}<circle cx="${x}" cy="${y}" r="3" fill="${n?HC.yel:'#15191c'}"/>${n?`<text x="${x}" y="${y+1.1}" font-size="3.4" font-weight="700" text-anchor="middle" fill="#15191c">${n}</text>`:''}`,
+  cur:(x,y,ck=0)=>`${ck>0&&ck<1?`<circle cx="${x}" cy="${y}" r="${1+ck*6}" fill="none" stroke="${HC.lt}" stroke-width=".7" opacity="${1-ck}"/>`:''}<path transform="translate(${x} ${y}) scale(${ck>0&&ck<.3?.85:1})" d="M0 0 L0 8 L2.2 6.1 L3.8 9.6 L5.1 9 L3.6 5.6 L6.4 5.4 Z" fill="#fff" stroke="#15191c" stroke-width=".5"/>`,
+  seg:(a,b,c,dash,k=1)=>k<=0?'':`<line x1="${a.x}" y1="${a.y}" x2="${hlp(a.x,b.x,k)}" y2="${hlp(a.y,b.y,k)}" stroke="${c}" stroke-width=".9" stroke-linecap="round" ${dash?'stroke-dasharray="2.2 1.4"':''}/>`,
+  dot:(p,c,n,op=1)=>`<g opacity="${op}"><circle cx="${p.x}" cy="${p.y}" r="2.6" fill="${c}" stroke="#06222e" stroke-width=".5"/>${n!=null?`<text x="${p.x}" y="${p.y+1}" font-size="2.8" font-weight="700" text-anchor="middle" fill="#06222e">${n}</text>`:''}</g>`,
+  btn:(x,y,w,l,on,dim)=>`<g opacity="${dim?.45:1}"><rect x="${x}" y="${y}" width="${w}" height="7" rx="1.6" fill="${on?HC.lt:'#262c31'}" stroke="${on?HC.lt:'#3a434a'}" stroke-width=".4"/><text x="${x+w/2}" y="${y+4.7}" font-size="3" text-anchor="middle" fill="${on?'#15191c':HC.txt}" font-family="Inter,system-ui,sans-serif">${hE(l)}</text></g>`,
+  code:(x,y,lines,hi=-1,w=54)=>`<rect x="${x-1.5}" y="${y-4}" width="${w+3}" height="${lines.length*4.6+3.4}" rx="1.5" fill="#0d1013" stroke="#2a3238" stroke-width=".4"/>`+lines.map((l,i)=>`${i===hi?`<rect x="${x-1}" y="${y-3.3+i*4.6}" width="${w+2}" height="4.4" rx=".8" fill="#ee92ed33"/>`:''}<text x="${x}" y="${y+i*4.6}" font-size="2.7" fill="${i===hi?'#fff':HC.txt}" font-family="JetBrains Mono,monospace" xml:space="preserve" style="white-space:pre">${hE(l)}</text>`).join(''),
+  txt:(x,y,t,c=HC.txt,s=3,a='start',b='')=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${a}" font-weight="${b}" font-family="Inter,system-ui,sans-serif">${hE(t)}</text>`,
+};
+// one route move: cursor goes to target, clicks, line appears, robot drives there
+function hMove(t,o){const A=o.a,B=o.b,back=!!o.back,home={x:128,y:90};
+  const c1=hez(hph(t,.04,.24)),ck=hph(t,.26,.42),ln=hez(hph(t,.3,.42)),dr=hez(hph(t,.5,.86));
+  const cp=t<.5?hP(home,o.click||B,c1):hP(o.click||B,home,hez(hph(t,.5,.7)));
+  const h0=o.h0??0,h1=hAng(A,B)+(back?180:0),turn=hez(hph(dr,0,.3)),go=hez(hph(dr,.3,1));
+  const rp=hP(A,B,go),rh=hlp(h0,h0+((((h1-h0)%360)+540)%360-180),turn);
+  return {cp,ck,ln,dr,rp,rh,done:t>.86}}
+const HELP=[
+ {id:'fwd',g:'Draw on the field',title:'Drive forward',key:'F',steps:['Pick Drive forward on the left (or press F).','Click the field where the robot should drive to.','A pink line and a numbered point appear, and a moveToPoint line is added to the code.','Click more points to keep going.'],
+  draw(t){const A={x:28,y:76},B={x:66,y:30},m=hMove(t,{a:A,b:B});
+   return H.field()+H.seg(A,B,HC.pink,0,m.ln)+(m.ln>0?H.dot(B,HC.pink,1,m.ln):'')+H.robot(m.rp.x,m.rp.y,m.rh)+H.btn(104,6,50,'Drive forward  F',1)+H.btn(104,15,50,'Drive backward  B',0,1)+H.code(105,32,['setPose(-18, -58, 0);',m.ln>0?'moveToPoint(-6, 24, 900);':''],m.ln>0&&m.ln<1?1:-1,48)+H.cur(m.cp.x,m.cp.y,m.ck)}},
+ {id:'back',g:'Draw on the field',title:'Drive backward',key:'B',steps:['Pick Drive backward (or press B).','Click where the robot should back up to.','The line is blue and dashed, and the code gets .forwards = false.','Use it whenever the claw or intake is on the back.'],
+  draw(t){const A={x:30,y:30},B={x:70,y:72},m=hMove(t,{a:A,b:B,back:true,h0:180});
+   return H.field()+H.seg(A,B,HC.blue,1,m.ln)+(m.ln>0?H.dot(B,HC.blue,1,m.ln):'')+H.robot(m.rp.x,m.rp.y,m.rh)+H.btn(104,6,50,'Drive forward  F',0,1)+H.btn(104,15,50,'Drive backward  B',1)+H.code(105,32,['moveToPoint(20, -24, 900,',m.ln>0?'  {.forwards = false});':''],m.ln>0&&m.ln<1?1:-1,48)+H.cur(m.cp.x,m.cp.y,m.ck)}},
+ {id:'grab',g:'Draw on the field',title:'Grab pin',key:'G',steps:['Pick Grab pin (or press G).','Click on a pin. The point snaps to where the claw lands on it, not the robot\u2019s center.','The robot backs up with the claw open and closes it when the distance sensor sees the pin.','In Run, the pin moves with the robot once it\u2019s grabbed.'],
+  draw(t){const A={x:30,y:78},pin={x:64,y:30},B={x:59,y:37},m=hMove(t,{a:A,b:B,back:true,click:pin,h0:200});const got=t>.82;
+   return H.field()+(got?'':H.pin(pin.x,pin.y))+H.seg(A,B,HC.blue,1,m.ln)+(m.ln>0?H.dot(B,HC.yel,1,m.ln):'')+H.robot(m.rp.x,m.rp.y,m.rh,{hold:got,ring:1})+H.btn(104,6,50,'Grab pin  G',1)+H.code(105,24,['moveToPoint(..., {.forwards','  = false, .minSpeed = 80});','claw.move(-127);','while (time < 1000) {','  if (claw_distance.get()','      < 150) claw.move(127);','}'],t>.55&&t<.82?3:got?5:-1,48)+H.cur(m.cp.x,m.cp.y,m.ck)}},
+ {id:'score',g:'Draw on the field',title:'Score on goal',key:'C',steps:['Pick Score on goal (or press C).','Click a goal. The robot drives so the claw lands on the goal, raises the lift if it\u2019s too low, then opens the claw.','In Run, the goal\u2019s number goes up when the pin lands.','The robot also scores by itself if it sits still on a goal for half a second while holding a pin.'],
+  draw(t){const A={x:28,y:78},g={x:66,y:28},B={x:62,y:36},m=hMove(t,{a:A,b:B,back:true,click:g,h0:210});const sc=t>.84;
+   return H.field()+H.goal(g.x,g.y,sc?1:0,'r',sc?hph(t,.84,.98):0)+H.seg(A,B,HC.blue,1,m.ln)+(m.ln>0?H.dot(B,HC.blue,1,m.ln):'')+H.robot(m.rp.x,m.rp.y,m.rh,{hold:!sc})+H.btn(104,6,50,'Score on goal  C',1)+H.code(105,24,['moveToPoint(..., {.forwards','  = false});','waitUntilDone();','Height = 4;','claw.move(-127);'],t>.8?4:t>.6?3:-1,48)+H.txt(130,60,sc?'goal: 0 → 1':'',HC.lt,3.2,'middle','700')+H.cur(m.cp.x,m.cp.y,m.ck)}},
+ {id:'turn',g:'Draw on the field',title:'Turn to face',key:'T',steps:['Pick Turn to face (or press T).','Click the spot the robot should face. It turns in place.','It adds a turnToHeading line with the angle worked out for you.','You can also type an exact heading with Turn to heading under Add an action.'],
+  draw(t){const R0={x:44,y:58},tg={x:80,y:26},home={x:128,y:90},c=hez(hph(t,.05,.28)),ck=hph(t,.3,.46),ln=hph(t,.32,.4),tu=hez(hph(t,.5,.8));const cp=t<.5?hP(home,tg,c):hP(tg,home,hez(hph(t,.55,.75)));const h=hlp(0,hAng(R0,tg),tu);
+   return H.field()+(ln>0?`<line x1="${R0.x}" y1="${R0.y}" x2="${hlp(R0.x,tg.x,ln*.7)}" y2="${hlp(R0.y,tg.y,ln*.7)}" stroke="#fff" stroke-width=".6" stroke-dasharray="1.5 1"/>`:'')+H.robot(R0.x,R0.y,h)+H.btn(104,6,50,'Turn to face  T',1)+H.code(105,30,[ln>0?`turnToHeading(${Math.round(hAng(R0,tg))}, 500);`:''],ln>0&&ln<1?0:-1,48)+H.cur(cp.x,cp.y,ck)}},
+ {id:'start',g:'Draw on the field',title:'Set start',key:'S',steps:['Pick Set start (or press S).','Click where the robot starts. The green dot marks it.','Start x and y, and the setPose line, update to match.','You can also type the start x, y and heading in the boxes above the field.'],
+  draw(t){const P0={x:30,y:30},P1={x:62,y:74},home={x:128,y:90},c=hez(hph(t,.05,.3)),ck=hph(t,.32,.48),mv=hez(hph(t,.36,.6));const cp=t<.5?hP(home,P1,c):hP(P1,home,hez(hph(t,.6,.8)));const p=hP(P0,P1,mv);const vx=Math.round(hlp(-36,18,mv)),vy=Math.round(hlp(36,-48,mv));
+   return H.field()+H.robot(p.x,p.y,45)+`<circle cx="${p.x}" cy="${p.y}" r="1.4" fill="${HC.green}"/>`+H.btn(104,6,50,'Set start  S',1)+H.txt(105,24,'Start x',HC.dim,2.8)+H.btn(105,26,22,String(vx),0)+H.txt(131,24,'Start y',HC.dim,2.8)+H.btn(131,26,22,String(vy),0)+H.code(105,44,[`setPose(${vx}, ${vy}, 45);`],mv>0&&mv<1?0:-1,48)+H.cur(cp.x,cp.y,ck)}},
+ {id:'edit',g:'Draw on the field',title:'Move, nudge or delete a step',key:'',steps:['Drag any numbered point to move it. The code changes as you drag.','Click a point to select it. Arrow keys nudge it, Shift+arrow nudges by half an inch.','Delete or Backspace removes the selected step. Esc deselects.','Ctrl/⌘+Z undoes, Ctrl/⌘+Shift+Z or Ctrl+Y redoes.'],
+  draw(t){const A={x:26,y:76},B0={x:50,y:40},B1={x:74,y:28},C={x:80,y:70},home={x:128,y:90},c=hez(hph(t,.05,.25)),dg=hez(hph(t,.32,.7));const B=hP(B0,B1,dg);const cp=t<.3?hP(home,B0,c):t<.75?B:hP(B1,home,hez(hph(t,.75,.95)));const ck=t>.28&&t<.32?.2:0;
+   const bx=Math.round(hlp(-12,6,dg)),by=Math.round(hlp(30,42,dg));
+   return H.field()+H.seg(A,B,HC.pink)+H.seg(B,C,HC.pink)+H.dot(B,HC.pink,1)+H.dot(C,HC.pink,2)+H.robot(A.x,A.y,30)+H.code(105,30,[`moveToPoint(${bx}, ${by}, 900);`,'moveToPoint(18, -6, 900);'],dg>0&&dg<1?0:-1,48)+H.txt(130,60,dg>0&&dg<1?'dragging step 1':'',HC.lt,3,'middle','700')+H.cur(cp.x,cp.y,ck)}},
+ {id:'actions',g:'Build the auton',title:'Add an action',key:'',steps:['Click a point on the field to select that step (or select nothing to add at the end).','Click an action under Add an action. It goes right after the selected step.','Height picks a lift position. Claw, rollers, wedge, waits and delays are one click each.','Raw code lets you type any line the app doesn\u2019t have a button for.'],
+  draw(t){const home={x:80,y:88},b1={x:128,y:16.5},b2={x:128,y:7.5};const c1=hez(hph(t,.05,.22)),k1=hph(t,.24,.38),c2=hez(hph(t,.45,.6)),k2=hph(t,.62,.76);
+   const cp=t<.45?hP(home,b1,c1):t<.85?hP(b1,b2,c2):hP(b2,home,hez(hph(t,.85,1)));const ck=t<.45?k1:k2;
+   const L=['moveToPoint(0, -49, 900);'];if(t>.3)L.push('claw.move(127);');if(t>.68)L.push('Height = 5;');
+   return H.field()+H.seg({x:28,y:76},{x:60,y:40},HC.pink)+H.dot({x:60,y:40},HC.pink,1)+`<circle cx="60" cy="40" r="4" fill="none" stroke="#fff" stroke-width=".5"/>`+H.robot(28,76,40)+H.btn(104,4,52,'Height',t>.62&&t<.8)+H.btn(104,13,52,'Claw close',t>.24&&t<.42)+H.btn(104,22,52,'Rollers on',0,1)+H.btn(104,31,52,'Wait until done',0,1)+H.code(105,48,L,t>.68?2:t>.3?1:-1,48)+H.cur(cp.x,cp.y,ck)}},
+ {id:'run',g:'Build the auton',title:'Run the simulation',key:'Space',steps:['Switch to Running at the top for a clean view (Planning shows all the lines).','Press Run (or Space). The robot drives the route and leaves a trail.','The code line it\u2019s on lights up. Drag the slider to scrub.','The bar underneath shows the worst-case time against 15 s, and warnings show up as text.'],
+  draw(t){const pts=[{x:24,y:78},{x:50,y:40},{x:78,y:62},{x:72,y:24}],k=hph(t,.12,.92),n=pts.length-1,seg=Math.min(n-1,Math.floor(k*n)),f=k*n-seg;const p=hP(pts[seg],pts[seg+1],hez(f));
+   const h=hAng(pts[seg],pts[seg+1]);let trail='';for(let i=0;i<seg;i++)trail+=H.seg(pts[i],pts[i+1],HC.pink);trail+=H.seg(pts[seg],p,HC.pink);
+   return H.field()+(t>.12?trail:'')+H.robot(p.x,p.y,h)+H.btn(104,4,24,'Planning',0,1)+H.btn(130,4,24,'Running',1)+H.btn(104,90,20,t<.12?'▶ Run':'❚❚',1)+`<rect x="127" y="92.6" width="28" height="1.8" rx=".9" fill="#2f363c"/><rect x="127" y="92.6" width="${28*k}" height="1.8" rx=".9" fill="${HC.lt}"/>`+H.code(105,20,['setPose(-18, -58, 0);','moveToPoint(-6, 24, 900);','moveToPoint(18, -6, 900);','moveToPoint(-30, 12, 900);'],t<.12?0:seg+1,48)}},
+ {id:'mirror',g:'Build the auton',title:'Mirror for the other side',key:'',steps:['In the Code tab, switch from Normal to Mirror.','You get the same auton flipped for the adjacent side: x and headings are flipped.','Steps marked "matchload (skip in mirror)" are commented out with a note, since that side has no matchloader.','Copy code copies whichever version is showing.'],
+  draw(t){const L=[{x:20,y:80},{x:36,y:50},{x:30,y:24}],R=L.map(p=>({x:100-p.x,y:p.y})),k=hez(hph(t,.35,.7));const show=t>.3;
+   return H.field()+`<line x1="50" y1="4" x2="50" y2="96" stroke="${HC.dim}" stroke-width=".4" stroke-dasharray="1.5 1.5"/>`+H.seg(L[0],L[1],HC.pink)+H.seg(L[1],L[2],HC.pink)+H.robot(L[0].x,L[0].y,20)+(show?H.seg(R[0],R[1],HC.lt,1,k)+(k>=1?H.seg(R[1],R[2],HC.lt,1):'')+H.robot(R[0].x,R[0].y,-20,{op:k}):'')+H.btn(104,4,24,'Normal',!show)+H.btn(130,4,24,'Mirror',show)+H.code(105,22,show?['runAWP_mirror(){','setPose(18, -58, -20);','// NO MATCHLOADER - adjust:','// moveToPoint(...);']:['runAWP(){','setPose(-18, -58, 20);','moveToPoint(-24, -40, 600);'],-1,48)}},
+ {id:'code',g:'Code',title:'Edit the code directly',key:'',steps:['The Code tab shows the code for your route, and you can type in it.','Change a number and the field updates to match. Changing setPose moves the start.','Code | Steps switches to a list of steps with boxes for every setting.','Copy code copies it, ready to paste into your project.'],
+  draw(t){const A={x:26,y:78},B0={x:44,y:40},B1={x:72,y:36},k=hez(hph(t,.45,.6));const B=hP(B0,B1,k);const typing=t>.2&&t<.45;const v=t<.45?'-6':'12';
+   return H.field()+H.seg(A,B,HC.pink)+H.dot(B,HC.pink,1)+H.robot(A.x,A.y,30)+H.btn(104,4,20,'Code',1)+H.btn(126,4,20,'Steps',0,1)+H.code(105,20,['setPose(-18, -58, 0);',`moveToPoint(${v}${typing&&Math.floor(t*20)%2?'|':''}, 24, 900);`,'waitUntilDone();'],t>.2&&t<.65?1:-1,48)+H.btn(118,46,26,'Copy code',t>.78&&t<.9)}},
+ {id:'import',g:'Code',title:'Import code',key:'',steps:['Open Import code and paste an auton function from your project.','Click Import. Moves, turns, claw, lift and rollers become steps you can edit.','Anything it doesn\u2019t recognize stays as a Raw code step, so nothing is lost.','The Imported code tab in Running view shows your original next to the generated version.'],
+  draw(t){const lines=['void runAWP(){','  setPose(-18,-58,45);','  moveToPoint(-15,-62,350);','  turnToHeading(26, 400);','  moveToPoint(0,-54,650);','}'];const n=Math.floor(hph(t,.05,.4)*lines.length);const imp=t>.5,k=hez(hph(t,.55,.8));
+   const pts=[{x:26,y:78},{x:22,y:84},{x:40,y:60}];let r='';if(imp){r+=H.seg(pts[0],pts[1],HC.pink,0,k)+H.seg(pts[1],pts[2],HC.pink,0,hph(k,.5,1))+H.robot(pts[0].x,pts[0].y,45,{op:k});}
+   return H.field()+r+H.code(105,12,lines.slice(0,n).concat(Array(lines.length-n).fill('')),-1,48)+H.btn(118,46,26,'Import',t>.42&&t<.55)}},
+ {id:'fieldeditor',g:'Field',title:'Field editor',key:'E',steps:['Open Field editor (or press E) to change what\u2019s on the field.','Pick a piece (pin, cup, pin on cup, cluster) and click to place it.','Pick Erase and click a piece to remove it. Drag pieces to move them.','Goals never move. Each goal\u2019s number shows how many pins it starts with.'],
+  draw(t){const p1={x:40,y:30},p2={x:62,y:56},del={x:62,y:56},home={x:128,y:90};let cp,ck=0;
+   if(t<.4){cp=t<.2?hP(home,p1,hez(hph(t,.02,.18))):hP(p1,p2,hez(hph(t,.22,.36)));ck=t<.2?hph(t,.18,.26):hph(t,.36,.44)}else{cp=hP(p2,del,1);ck=hph(t,.6,.72)}
+   const show1=t>.2,show2=t>.38&&t<.66;
+   return H.field()+H.goal(28,74,1,'n')+(show1?H.pin(p1.x,p1.y):'')+(show2?H.pin(p2.x,p2.y):'')+H.btn(104,4,24,'Pin',t<.5)+H.btn(130,4,24,'Cup',0,1)+H.btn(104,13,24,'Erase',t>=.5)+H.btn(130,13,24,'Select',0,1)+H.txt(130,40,t>=.5&&t<.66?'erase mode':'',HC.lt,3,'middle','700')+H.cur(cp.x,cp.y,ck)}},
+ {id:'fieldsetup',g:'Field',title:'Field setup (coordinates)',key:'',steps:['Click 📐 Field in the top bar.','Pick where (0,0) is: the center, a corner, or click anywhere on the field.','Pick which way +x and +y point, and how many inches 1 unit is (1 in, a 24 in tile, cm\u2026).','The route stays put; only the numbers in the code change. Each robot profile keeps its own setup.'],
+  draw(t){const k=hez(hph(t,.3,.6));const o=hP({x:50,y:50},{x:4,y:96},k);const tile=t>.7;const nums=tile?['0','1','2','3','4']:['-72','-36','0','36','72'];
+   return H.field(nums)+H.seg(o,{x:o.x,y:o.y-16},HC.pink)+H.seg(o,{x:o.x+16,y:o.y},HC.blue)+H.txt(o.x,o.y-18,'+x',HC.pink,3,'middle','700')+H.txt(o.x+20,o.y+1,'+y',HC.blue,3,'middle','700')+`<circle cx="${o.x}" cy="${o.y}" r="1.6" fill="#fff"/>`+H.btn(104,4,52,k<.5?'Field center':'↙ Bottom-left',1)+H.btn(104,14,52,tile?'1 unit = 24 in':'1 unit = 1 in',tile)+H.code(105,34,[tile?'setPose(0.583, 2.25, 45);':(k>0&&k<1?'setPose(…)':k>=1?'setPose(14, 54, 45);':'setPose(-18, -58, 45);')],-1,48)}},
+ {id:'saved',g:'Saving & teams',title:'Save routes & the team library',key:'',steps:['Save keeps a route in this browser. Save to team puts it in your team\u2019s library.','Team routes are locked with your team\u2019s join code: other teams can\u2019t open them.','Open, rename or delete team routes from Saved routes.','When the app opens, pick your team and type its code to unlock your routes and robots.'],
+  draw(t){const saved=t>.35,ls=hph(t,.35,.5);
+   return `<rect width="160" height="100" fill="${HC.bg}"/>`+H.txt(8,12,'Team library',HC.txt,4,'start','700')+H.btn(8,17,30,'15442X',0)+H.btn(41,17,52,'Save current route to team',t>.22&&t<.36)+(saved?`<g opacity="${ls}">`+H.btn(8,30,120,'🔒 15442X · runAWP · Match',0)+'</g>':'')+H.txt(8,48,'Only 15442X can open it.',saved?HC.lt:HC.bg,3)+
+     `<rect x="8" y="58" width="144" height="34" rx="2" fill="#1d2227" stroke="#3a434a" stroke-width=".4"/>`+H.txt(14,67,'Pick your team',HC.txt,3.4,'start','700')+H.btn(14,71,40,'15442X ▾',0)+H.btn(58,71,40,'••••••••',0)+H.btn(104,71,40,'Join team',t>.75&&t<.9)+H.cur(t<.4?hlp(128,66,hez(hph(t,.05,.2))):hlp(66,124,hez(hph(t,.55,.72))),t<.4?hlp(90,21,hez(hph(t,.05,.2))):hlp(21,75,hez(hph(t,.55,.72))),t<.4?hph(t,.22,.34):hph(t,.75,.88))}},
+ {id:'robot',g:'Saving & teams',title:'Robot profiles',key:'',steps:['Click 🤖 in the top bar, then Create robot profile.','Upload or paste your chassis file (PID + odom), motor setup, and one sample auton.','Read my code fills in drivetrain, PID, motor names, roller and claw directions, and lift heights. Fix anything it got wrong.','Save. The code now uses your names, and Run uses your robot\u2019s speed.'],
+  draw(t){const f=hph(t,.05,.35),rd=t>.45,fill=hph(t,.48,.7);const box=(y,l,k)=>`<rect x="8" y="${y}" width="60" height="9" rx="1.5" fill="#0d1013" stroke="#3a434a" stroke-width=".4"/>`+H.txt(10,y+3.4,l,HC.dim,2.4)+`<rect x="10" y="${y+5}" width="${54*k}" height="1.4" rx=".7" fill="${HC.txt}" opacity=".5"/>`;
+   const fl=(y,l,v)=>H.txt(76,y,l,HC.dim,2.8)+H.btn(108,y-4.6,46,fill>0?v:'',0);
+   return `<rect width="160" height="100" fill="${HC.bg}"/>`+box(8,'chassis.cpp (PID + odom)',hcl(f*3))+box(20,'main.cpp (motors)',hcl(f*3-1))+box(32,'sample auton',hcl(f*3-2))+H.btn(8,46,40,'Read my code',t>.4&&t<.5)+fl(12,'RPM','450')+fl(22,'Wheel','2.75 in')+fl(32,'Lateral PID','9, 0, 67')+fl(42,'Rollers','toggle1, toggle2')+fl(52,'Lift','Height (16)')+(t>.8?H.btn(8,82,70,'🤖 15442X · Comp bot',1):'')}},
+ {id:'robottab',g:'Saving & teams',title:'Robot size & claw',key:'',steps:['Open the Robot tab.','Set length × width, which side the claw is on, and how far from the center it grabs pins and scores.','Tolerance is how close is close enough to pick up or score.','These make the simulation\u2019s pickups and scoring match your real robot.'],
+  draw(t){const k=hez(hph(t,.2,.6)),L=hlp(11,15,k),W=hlp(11,13,k),d=hlp(7,10,hez(hph(t,.6,.85)));
+   return H.field()+`<g transform="translate(50 52)"><rect x="${-W/2}" y="${-L/2}" width="${W}" height="${L}" rx="1.5" fill="#dff1f733" stroke="${HC.txt}" stroke-width=".7"/><line x1="0" y1="0" x2="0" y2="${d}" stroke="${HC.lt}" stroke-width=".6" stroke-dasharray="1 .8"/><circle cx="0" cy="${d}" r="2.4" fill="none" stroke="${HC.pink}" stroke-width=".6"/></g>`+H.txt(104,12,'Length × width',HC.dim,2.8)+H.btn(104,14,52,`${(L+4.8).toFixed(1)} × ${(W+0.1).toFixed(1)} in`,0)+H.txt(104,30,'Center to pin',HC.dim,2.8)+H.btn(104,32,52,`${(d-1.5).toFixed(1)} in`,0)+H.txt(104,48,'Claw side',HC.dim,2.8)+H.btn(104,50,52,'Back',0)}},
+ {id:'keys',g:'Help',title:'Keyboard shortcuts',key:'?',steps:['F drive forward · B drive backward · G grab pin · C score on goal','T turn to face · S set start · E field editor · H show/hide tools','Space run/pause · Delete remove step · Esc deselect · arrows nudge','Ctrl/⌘+Z undo · Ctrl/⌘+Shift+Z or Ctrl+Y redo · ? opens this guide'],
+  draw(t){const keys=[['F','B','G','C'],['T','S','E','H'],['Space','Del','Esc','?']],on=Math.floor(t*12)%12;let g=`<rect width="160" height="100" fill="${HC.bg}"/>`;
+   keys.forEach((r,i)=>r.forEach((k,j)=>{const n=i*4+j,w=k.length>1?26:16;g+=`<rect x="${14+j*34}" y="${16+i*24}" width="${w}" height="14" rx="2.5" fill="${n===on?HC.lt:'#262c31'}" stroke="#4a545c" stroke-width=".6"/><text x="${14+j*34+w/2}" y="${25.3+i*24}" font-size="5" font-weight="700" text-anchor="middle" fill="${n===on?'#15191c':HC.txt}" font-family="Inter,system-ui,sans-serif">${hE(k)}</text>`}));return g}},
+];
+let helpI=0,helpRaf=0,helpT0=0;
+const helpOnNew=()=>{try{return localStorage.getItem('autolotl.helpOnNew')!=='0'}catch{return true}};
+$('hpAuto').checked=helpOnNew();$('hpAuto').onchange=e=>{try{localStorage.setItem('autolotl.helpOnNew',e.target.checked?'1':'0')}catch{}};
+const helpReduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function helpRender(){const d=HELP[helpI];$('hpTitle').textContent=d.title;$('hpKey').textContent=d.key?d.key:'';$('hpKey').hidden=!d.key;
+  $('hpSteps').innerHTML=d.steps.map(s=>`<li>${hE(s)}</li>`).join('');
+  let last='';$('hpNav').innerHTML=HELP.map((x,i)=>{const h=x.g!==last?`<div class="hpG">${hE(x.g)}</div>`:'';last=x.g;return h+`<button data-hp="${i}" class="${i===helpI?'on':''}">${hE(x.title)}</button>`}).join('');
+  $('hpPrev').disabled=helpI===0;$('hpNext').disabled=helpI===HELP.length-1;helpT0=performance.now();helpTick()}
+function helpTick(){cancelAnimationFrame(helpRaf);if($('helpModal').hidden)return;const d=HELP[helpI],dur=d.id==='keys'?6000:4600;
+  const t=helpReduce?0.97:((performance.now()-helpT0)%dur)/dur;try{$('hpDemo').innerHTML=d.draw(t)}catch(e){}if(!helpReduce)helpRaf=requestAnimationFrame(helpTick)}
+function helpTopicNow(){if(VMODE==='run')return 'run';const tb={import:'import',saved:'saved',robot:'robottab',spots:'fieldeditor'}[tab];if(tb)return tb;
+  return {fwd:'fwd',back:'back',grab:'grab',score:'score',turn:'turn',start:'start',edit:'fieldeditor'}[mode]||'fwd'}
+function openHelp(id){helpI=Math.max(0,HELP.findIndex(x=>x.id===(id||helpTopicNow())));$('helpModal').hidden=false;helpRender();$('hpNav').querySelector('.on')?.focus()}
+function closeHelp(){$('helpModal').hidden=true;cancelAnimationFrame(helpRaf);$('helpBtn').focus()}
+$('helpBtn').onclick=()=>openHelp();
+$('hpClose').onclick=closeHelp;
+$('hpPrev').onclick=()=>{if(helpI>0){helpI--;helpRender()}};
+$('hpNext').onclick=()=>{if(helpI<HELP.length-1){helpI++;helpRender()}};
+$('helpModal').addEventListener('click',e=>{if(e.target.id==='helpModal'){closeHelp();return}const b=e.target.closest('[data-hp]');if(b){helpI=+b.dataset.hp;helpRender();$('hpNav').querySelector('.on')?.focus()}});
+$('helpModal').addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeHelp()}else if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();$('hpNext').click();$('hpNav').querySelector('.on')?.focus()}else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();$('hpPrev').click();$('hpNav').querySelector('.on')?.focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='?'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&$('helpModal').hidden){e.preventDefault();openHelp()}});
 
 function start(d){setTimeout(()=>setVMode(VMODE));
   if(d&&d.F)F=fixF(d.F);if(d&&d.S){S=dropOld(d.S);S.kind=S.kind||'match';sel=d.sel??-1;mode=d.mode||'fwd'}
