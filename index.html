@@ -58,7 +58,7 @@ body.runview #wrap{width:min(100%,calc(100vh - 230px))}
   <button id="toolsBtn" class="tb" aria-label="Show or hide tools" aria-pressed="true" title="Show or hide the tools panel (H)">☰ Tools</button>
   <h1><span>Auto</span>lotl</h1>
   <div class="seg" id="vmode" role="group" aria-label="View"><button data-v="plan">Planning</button><button data-v="run">Running</button></div>
-  <button id="profBtn" class="tb" title="Choose or create a robot profile">🤖 Choose robot</button>
+  <button id="profBtn" class="tb" title="Choose or create a robot profile">🤖 Choose robot</button><button id="fsBtn" class="tb" title="Set where (0,0) is, which way x and y point, and how many inches one unit is">📐<span class="tbl"> Field</span></button>
   <nav id="tabs" aria-label="Views">
     <button data-tab="spots">Field editor</button><button data-tab="code" class="on">Code</button><button data-tab="import">Import code</button><button data-tab="saved">Saved routes</button><button data-tab="robot">Robot</button>
   </nav>
@@ -270,6 +270,17 @@ body.runview .app{grid-template-columns:minmax(0,1fr) minmax(320px,0.75fr)!impor
   </form>
 </div></div>
 <style>#obModal{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:30;padding:16px}#obModal[hidden]{display:none}#obModal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:420px;width:100%}#obModal h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:26px}</style>
+<div id="fsModal" hidden role="dialog" aria-modal="true" aria-labelledby="fsTitle"><div class="box">
+  <h2 id="fsTitle">Field setup</h2>
+  <p class="note" style="margin:0 0 6px">Match the coordinates your code uses. Directions are as the field is shown right now. The route stays where it is on the field; only the numbers in the code change.</p>
+  <div class="fsSec"><b>Where is (0,0)?</b><div class="fsRow" id="fsOrigin"></div><p class="note" id="fsOriginNow" style="margin:4px 0 0"></p></div>
+  <div class="fsSec"><b>Which way does +x point?</b><div class="fsRow" id="fsX"></div></div>
+  <div class="fsSec"><b>Which way does +y point?</b><div class="fsRow" id="fsY"></div><p class="note" style="margin:4px 0 0">In LemLib, heading 0 points along +y and heading 90 along +x.</p></div>
+  <div class="fsSec"><b>How big is 1 unit?</b><div class="fsRow"><label style="display:flex;align-items:center;gap:6px">1 unit =<input id="fsU" type="number" min="0.01" step="0.01" style="width:90px;font-size:16px"> inches</label><button data-fsu="1">1 in</button><button data-fsu="24">1 tile (24 in)</button><button data-fsu="0.3937">1 cm</button></div></div>
+  <p class="note" id="fsWhere" style="margin:8px 0 0"></p>
+  <div class="row" style="margin:10px 0 0;justify-content:space-between"><button id="fsReset">Reset to default</button><button id="fsDone" class="pri">Done</button></div>
+</div></div>
+<style>#fsModal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:30;padding:16px}#fsModal[hidden]{display:none}#fsModal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:480px;width:100%;max-height:92vh;overflow:auto}#fsModal h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:26px;margin:0 0 4px}.fsSec{margin-top:12px}.fsRow{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.fsRow button.on{background:var(--pink,#ee92ed);color:#15191c;border-color:transparent}body.fspick #f{cursor:crosshair}@media(max-width:1500px){#fsBtn .tbl{display:none}}</style>
 <div id="axModal" hidden role="dialog" aria-modal="true" aria-labelledby="axTitle"><div class="box">
   <h2 id="axTitle">Which way do the axes point?</h2>
   <p class="note" style="margin:0">Pick the signs of x and y in the top-right quadrant of the map. The field stays put, and your route and code coordinates are read with the new axes.</p>
@@ -432,6 +443,8 @@ function parse(code){
     const nx=out.steps[i+1];if(mv<0||open<0||!nx||nx.t!=='claw'||nx.v!=='close')continue;
     const lim=+(w.code.match(/time\s*<\s*(\d+)/)||[])[1]||1000,mm=+(w.code.match(new RegExp(RQ(NM.sensor)+'\\.get\\(\\)\\s*<\\s*(\\d+)'))||[])[1]||150,m=out.steps[mv];
     out.steps.splice(mv,i+2-mv,{t:'grab',x:m.x,y:m.y,to:m.to,limit:lim,mm,src:[m.src?.[0]??0,nx.src?.[1]??0]});i=mv}
+  if(!fsId()){const c=c2i(out.start.x,out.start.y);out.start={x:c.x,y:c.y,h:h2i(out.start.h)};
+    for(const s of out.steps){if((s.t==='move'||s.t==='grab')&&'x' in s){const q=c2i(s.x,s.y);s.x=q.x;s.y=q.y}else if(s.t==='turn')s.h=h2i(s.h)}}
   return out;
 }
 
@@ -458,20 +471,20 @@ function poses(st){
 
 /* ---------- code gen ---------- */
 function gen(st,mirror,withMap){
-  const X=x=>mirror?-x:x, H=h=>mirror?norm(-h):h, P=poses(st);
+  const X=x=>mirror?-x:x, H=h=>h2c(mirror?norm(-h):h), CP=(x,y)=>codeXY(X(x),y), P=poses(st);
   const name=mirror?st.name+'_mirror':st.name, L=[],LI=[];
   let timeDecl=false;
   if(mirror)L.push('  // MIRROR of '+st.name+': x flipped, headings flipped.','  // Steps marked NO MATCHLOADER are commented out. Adjust them for this side.');
   L.push(`  ${NM.left}.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);`,`  ${NM.right}.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);`,
-    `  ${NM.chassis}.setPose(${num(X(st.start.x))}, ${num(st.start.y)}, ${num(H(st.start.h))});`);
+    `  ${NM.chassis}.setPose(${CP(st.start.x,st.start.y)}, ${num(H(st.start.h))});`);
   while(LI.length<L.length)LI.push(-1);
   st.steps.forEach((s,i)=>{
     const to=s.to||P[i].auto, out=[];
     if(s.t==='raw'&&/\bint\s+time\b/.test(s.code))timeDecl=true;
     switch(s.t){
       case 'move':{const o=[];if(!s.fwd)o.push('.forwards = false');if(s.max!==''&&s.max!=null)o.push('.maxSpeed = '+s.max);if(s.min!==''&&s.min!=null)o.push('.minSpeed = '+s.min);if(s.early!==''&&s.early!=null)o.push('.earlyExitRange = '+s.early);
-        out.push(`${NM.chassis}.moveToPoint(${num(X(s.x))}, ${num(s.y)}, ${to}${o.length?', {'+o.join(', ')+'}':''});`);break}
-      case 'grab':{out.push(`${NM.chassis}.moveToPoint(${num(X(s.x))}, ${num(s.y)}, ${to}, {.forwards = false, .minSpeed = 80, .earlyExitRange = 1});`,
+        out.push(`${NM.chassis}.moveToPoint(${CP(s.x,s.y)}, ${to}${o.length?', {'+o.join(', ')+'}':''});`);break}
+      case 'grab':{out.push(`${NM.chassis}.moveToPoint(${CP(s.x,s.y)}, ${to}, {.forwards = false, .minSpeed = 80, .earlyExitRange = 1});`,
         (timeDecl?'time = 0;':'int time = 0;'),`${NM.claw}.move(${-NM.clawClose});`,`while (time < ${s.limit||1000}) {`,`  if (${NM.sensor}.get() < ${s.mm||150}) {`,`    ${NM.claw}.move(${NM.clawClose});`,`    ${NM.chassis}.cancelMotion();`,'    pros::delay(50);','    break;','  }','  pros::delay(10);','  time += 10;','}',`${NM.claw}.move(${NM.clawClose});`);timeDecl=true;break}
       case 'turn':out.push(`${NM.chassis}.turnToHeading(${num(H(s.h))}, ${to});`);break;
       case 'wait':out.push(`${NM.chassis}.waitUntilDone();`);break;
@@ -578,7 +591,7 @@ function drawField(){
     if(s.t==='move'||s.t==='grab'){
       const back=s.t==='grab'||!s.fwd;
       g+=`<line x1="${prev.x}" y1="${-prev.y}" x2="${s.x}" y2="${-s.y}" stroke="${back?'#5fd0ff':'#ff2e7e'}" stroke-width="${i===sel?1.3:0.8}" stroke-dasharray="${back?'2.2 1.4':''}" stroke-linecap="round"/>`;
-      pts+=`<g data-drag="${i}" style="cursor:grab"><title>Step ${i+1}: (${num(s.x)}, ${num(s.y)})</title><circle cx="${s.x}" cy="${-s.y}" r="${i===sel?3:2.4}" fill="${s.t==='grab'?'#ffd36b':back?'#5fd0ff':'#ff2e7e'}" stroke="${i===sel?'#fff':'#06222e'}" stroke-width="0.6" data-drag="${i}"/><text x="${s.x}" y="${-s.y}" dominant-baseline="central" font-size="2.6" font-weight="700" text-anchor="middle" fill="#06222e" pointer-events="none">${i+1}</text></g>`;
+      pts+=`<g data-drag="${i}" style="cursor:grab"><title>Step ${i+1}: (${codeXY(s.x,s.y)})</title><circle cx="${s.x}" cy="${-s.y}" r="${i===sel?3:2.4}" fill="${s.t==='grab'?'#ffd36b':back?'#5fd0ff':'#ff2e7e'}" stroke="${i===sel?'#fff':'#06222e'}" stroke-width="0.6" data-drag="${i}"/><text x="${s.x}" y="${-s.y}" dominant-baseline="central" font-size="2.6" font-weight="700" text-anchor="middle" fill="#06222e" pointer-events="none">${i+1}</text></g>`;
     }else if(s.t==='turn'){
       const a=s.h*R;pts+=`<g data-sel="${i}" style="cursor:pointer"><line x1="${p.x}" y1="${-p.y}" x2="${p.x+Math.sin(a)*7}" y2="${-p.y-Math.cos(a)*7}" stroke="#fff" stroke-width="${i===sel?0.9:0.5}" marker-end="url(#ar)"/></g>`;
     }
@@ -593,6 +606,8 @@ function drawField(){
     for(const o of (play.world?play.world.objs:[]))if(o.t==='goal'&&Math.hypot(o.x-play.pose.x,o.y-play.pose.y)<Math.max(RBT.L,RBT.W)*0.75)pts+=`<circle cx="${o.x}" cy="${-o.y}" r="3.2" fill="#ee92ed" stroke="#15191c" stroke-width="0.6"/><text x="${o.x}" y="${-o.y}" font-size="4" font-weight="700" fill="#15191c" text-anchor="middle" dominant-baseline="central">${o.n||0}</text>`}else{g+=robot(S.start,sel>=0&&VMODE==='plan'?0.35:1);
   if(sel>=0&&P[sel]&&VMODE==='plan')g+=robot(rp,1);}
   g+=`<circle cx="${S.start.x}" cy="${-S.start.y}" r="1.4" fill="#7dffb2"/>`;
+  if(!$('fsModal').hidden||fsPick||!fsId()){const o=FS.o,L=!$('fsModal').hidden||fsPick?14:6,op=!$('fsModal').hidden||fsPick?1:0.55,ar=(v,c,lab)=>`<line x1="${o[0]}" y1="${-o[1]}" x2="${o[0]+v[0]*L}" y2="${-(o[1]+v[1]*L)}" stroke="${c}" stroke-width="0.9" opacity="${op}"/><circle cx="${o[0]+v[0]*L}" cy="${-(o[1]+v[1]*L)}" r="0.9" fill="${c}" opacity="${op}"/>`+(L>10?`<text x="${o[0]+v[0]*(L+4)}" y="${-(o[1]+v[1]*(L+4))}" font-size="3.4" font-weight="700" fill="${c}" text-anchor="middle" dominant-baseline="central">${lab}</text>`:'');
+    pts+=`<g pointer-events="none">${ar(FS.ax,'#ff2e7e','+x')}${ar(FS.ay,'#5fd0ff','+y')}<circle cx="${o[0]}" cy="${-o[1]}" r="1.3" fill="#fff" stroke="#15191c" stroke-width="0.4" opacity="${op}"/></g>`}
   svg.innerHTML=`<g id="cam" transform="rotate(${CAM})"><g id="rot">${fieldG}</g><g id="rt" transform="matrix(0 -1 -1 0 0 0)">`+(ed?g+pts.replace(/data-(drag|sel)=/g,'data-x=')+'</g>':g+pts)+'</g></g>';
   svg.querySelectorAll('#rt text').forEach(t=>{const x=t.getAttribute('x')||0,y=t.getAttribute('y')||0;t.setAttribute('transform',`translate(${x} ${y}) matrix(0 -1 -1 0 0 0) rotate(${-CAM}) translate(${-x} ${-y})`)});
   if(CAM)svg.querySelectorAll('#rot text').forEach(t=>{const x=t.getAttribute('x')||0,y=t.getAttribute('y')||0;t.setAttribute('transform',`translate(${x} ${y}) rotate(${-CAM}) translate(${-x} ${-y})`)});
@@ -604,9 +619,47 @@ let FRONTB=(()=>{try{return localStorage.getItem('vexAutonMaker.frontBack')==='1
 let AX=(()=>{try{const v=JSON.parse(localStorage.getItem('vexAutonMaker.axes')||'null');if(v&&Math.abs(v.sx)===1&&Math.abs(v.sy)===1)return v}catch{}return {sx:1,sy:1}})();
 const fc=(x,y)=>{const v=fv(x,y);return {x:v.y||0,y:v.x||0}};
 let MIR=(()=>{try{const v=localStorage.getItem('vexAutonMaker.mirror');return v==null?true:v==='1'}catch{return true}})();
+/* ---------- field setup: code coordinates <-> field inches ---------- */
+const FS0={o:[0,0],ax:[1,0],ay:[0,1],u:1};
+const fsOk=f=>f&&Array.isArray(f.o)&&Array.isArray(f.ax)&&Array.isArray(f.ay)&&+f.u>0&&Math.abs(f.ax[0]*f.ay[0]+f.ax[1]*f.ay[1])<1e-6;
+let FS=(()=>{try{const v=JSON.parse(localStorage.getItem('autolotl.field')||'null');if(fsOk(v))return v}catch{}return JSON.parse(JSON.stringify(FS0))})();
+let fsPick=false;
+const fsId=()=>FS.o[0]===0&&FS.o[1]===0&&FS.ax[0]===1&&FS.ax[1]===0&&FS.ay[0]===0&&FS.ay[1]===1&&+FS.u===1;
+const r3=v=>Math.round(v*1000)/1000;
+function c2i(cx,cy){return {x:r3(FS.o[0]+FS.u*(cx*FS.ax[0]+cy*FS.ay[0])),y:r3(FS.o[1]+FS.u*(cx*FS.ax[1]+cy*FS.ay[1]))}}
+function i2c(x,y){const dx=(x-FS.o[0])/FS.u,dy=(y-FS.o[1])/FS.u;return {x:r3(dx*FS.ax[0]+dy*FS.ax[1]),y:r3(dx*FS.ay[0]+dy*FS.ay[1])}}
+function h2i(hc){if(fsId())return hc;const a=hc*R,vx=Math.sin(a),vy=Math.cos(a);return Math.round(norm(Math.atan2(vx*FS.ax[0]+vy*FS.ay[0],vx*FS.ax[1]+vy*FS.ay[1])/R)*100)/100}
+function h2c(hi){if(fsId())return hi;const a=hi*R,vx=Math.sin(a),vy=Math.cos(a);const h=Math.round(norm(Math.atan2(vx*FS.ax[0]+vy*FS.ax[1],vx*FS.ay[0]+vy*FS.ay[1])/R)*100)/100;return h===-180?180:h}
+const numU=n=>String(+(+n).toFixed(+FS.u>=4?3:2));
+function dispPt(x,y){if(fsId())return {x:+num(x),y:+num(y)};const c=i2c(x,y);return {x:+numU(c.x),y:+numU(c.y)}}
+const codeXY=(x,y)=>{const c=dispPt(x,y);return `${c.x}, ${c.y}`};
+function setFS(f,quiet){FS=fsOk(f)?JSON.parse(JSON.stringify(f)):JSON.parse(JSON.stringify(FS0));try{localStorage.setItem('autolotl.field',JSON.stringify(FS))}catch{}
+  if(!quiet&&typeof ACTIVE!=='undefined'&&ACTIVE){ACTIVE.field=JSON.parse(JSON.stringify(FS));saveRobot()}
+  fsLabel();if(!quiet){S.raw=null;renderAll()}}
+// screen direction <-> field (internal) direction, using the current camera
+function scr2i(dx,dy){const a=-CAM*R,X=dx*Math.cos(a)-dy*Math.sin(a),Y=dx*Math.sin(a)+dy*Math.cos(a);return [Math.round(-Y)||0,Math.round(X)||0]}
+const DIRS=[['up','↑ Up',0,-1],['down','↓ Down',0,1],['left','← Left',-1,0],['right','→ Right',1,0]];
+const dirOf=v=>{for(const d of DIRS){const w=scr2i(d[2],d[3]);if(w[0]===v[0]&&w[1]===v[1])return d}return DIRS[0]};
+function fsLabel(){const b=$('fsBtn');if(!b)return;b.innerHTML=fsId()?'📐<span class="tbl"> Field</span>':'📐<span class="tbl"> Field</span> ✱';b.classList.toggle('on',!fsId())}
+function originName(){const o=FS.o;if(o[0]===0&&o[1]===0)return 'the field center';
+  if(Math.abs(o[0])===72&&Math.abs(o[1])===72){const sx=scr2i(1,0),sy=scr2i(0,-1);const right=o[0]*sx[0]+o[1]*sx[1]>0,up=o[0]*sy[0]+o[1]*sy[1]>0;return `the ${up?'top':'bottom'}-${right?'right':'left'} corner`}
+  const sx=scr2i(1,0),sy=scr2i(0,-1),r=o[0]*sx[0]+o[1]*sx[1],u=o[0]*sy[0]+o[1]*sy[1];
+  return [u&&`${Math.abs(u)} in ${u>0?'up':'down'}`,r&&`${Math.abs(r)} in ${r>0?'right':'left'}`].filter(Boolean).join(' and ')+' from the center'}
+function renderFS(){
+  const corners=[['↖ Top-left',-1,-1],['↗ Top-right',1,-1],['↙ Bottom-left',-1,1],['↘ Bottom-right',1,1]].map(([l,sx,sy])=>{const a=scr2i(sx,0),b=scr2i(0,sy);return [l,(a[0]+b[0])*72,(a[1]+b[1])*72]});
+  const isC=(x,y)=>FS.o[0]===x&&FS.o[1]===y;
+  $('fsOrigin').innerHTML=`<button data-fso="0,0" class="${isC(0,0)?'on':''}">Field center</button>`+corners.map(([l,x,y])=>`<button data-fso="${x},${y}" class="${isC(x,y)?'on':''}">${l}</button>`).join('')+`<button id="fsPickBtn">Click on the field…</button>`;
+  $('fsOriginNow').textContent=`(0,0) is at ${originName()}.`;
+  const dx=dirOf(FS.ax),dy=dirOf(FS.ay);
+  $('fsX').innerHTML=DIRS.map(d=>`<button data-fsx="${d[0]}" class="${d===dx?'on':''}">${d[1]}</button>`).join('');
+  $('fsY').innerHTML=DIRS.filter(d=>(d[2]===0)!==(dx[2]===0)).map(d=>`<button data-fsy="${d[0]}" class="${d===dy?'on':''}">${d[1]}</button>`).join('');
+  if(document.activeElement!==$('fsU'))$('fsU').value=FS.u;
+  $('fsWhere').textContent=typeof ACTIVE!=='undefined'&&ACTIVE?`Saved with the robot profile "${ACTIVE.name}", so it switches when you switch robots.`:'Saved in this browser. Pick a robot profile to keep a setup per robot.';
+  drawField()}
 function codeAt(u,v){const a=-CAM*R,X=u*Math.cos(a)-v*Math.sin(a),Yd=u*Math.sin(a)+v*Math.cos(a);return {x:Math.round(-Yd)||0,y:Math.round(X)||0}}
-function axisLabels(){let t='';const bx=codeAt(1,0),lx=codeAt(0,-1),bl=Math.abs(bx.x)?'x':'y',ll=Math.abs(lx.x)?'x':'y';
-  for(let k=-72;k<=72;k+=24){const b=codeAt(k,0),l=codeAt(0,k);t+=`<text x="${k}" y="76.6" font-size="3" fill="#9fb3bf" text-anchor="middle">${b[bl]}</text><text x="-73.6" y="${k+1}" font-size="3" fill="#9fb3bf" text-anchor="end">${l[ll]}</text>`}
+function axisLabels(){let t='';const cc=p=>i2c(p.x,p.y),b0=cc(codeAt(-72,0)),b1=cc(codeAt(72,0)),l0=cc(codeAt(0,-72)),l1=cc(codeAt(0,72));
+  const bl=Math.abs(b1.x-b0.x)>Math.abs(b1.y-b0.y)?'x':'y',ll=Math.abs(l1.x-l0.x)>Math.abs(l1.y-l0.y)?'x':'y',f=v=>String(+(+v).toFixed(+FS.u>=4?2:1));
+  for(let k=-72;k<=72;k+=24){const b=cc(codeAt(k,0)),l=cc(codeAt(0,k));t+=`<text x="${k}" y="76.6" font-size="3" fill="#9fb3bf" text-anchor="middle">${f(b[bl])}</text><text x="-73.6" y="${k+1}" font-size="3" fill="#9fb3bf" text-anchor="end">${f(l[ll])}</text>`}
   return t+`<text x="76.5" y="76.6" font-size="3" fill="#ff8fb8" font-weight="700">${bl}</text><text x="-73.6" y="-74.5" font-size="3" fill="#ff8fb8" font-weight="700" text-anchor="end">${ll}</text>`}
 function arrowVec(k){const sc={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k];if(!sc)return null;
   const a=-(VIEW+CAM)*R,x=sc[0]*Math.cos(a)-sc[1]*Math.sin(a),yd=sc[0]*Math.sin(a)+sc[1]*Math.cos(a);return [Math.round(MIR?-x:x),Math.round(-yd)]}
@@ -662,6 +715,7 @@ function editDown(e){
 }
 svg.addEventListener('pointerdown',e=>{
   {const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))ae.blur()}
+  if(fsPick){const q=pt(e);fsPick=false;document.body.classList.remove('fspick');setFS({...FS,o:[q.x,q.y]});$('fsModal').hidden=false;renderFS();return}
   if(VMODE==='run')return;
   if(mode==='edit'){editDown(e);return}
   const d=e.target.closest('[data-drag]'),sv=e.target.closest('[data-sel]');
@@ -681,8 +735,8 @@ svg.addEventListener('pointerdown',e=>{
 });
 svg.addEventListener('pointermove',e=>{
   const p=pt(e),hp=VMODE==='plan'&&!odrag&&!drag&&e.target.closest('[data-drag],[data-sel]');
-  if(hp){const i=+(hp.dataset.drag??hp.dataset.sel),st=S.steps[i];$('hover').textContent=st.t==='turn'?`Step ${i+1} · turn to ${st.h}°`:`Step ${i+1} · x ${num(st.x)}  y ${num(st.y)}`}
-  else $('hover').textContent=`x ${p.x}  y ${p.y}`;
+  if(hp){const i=+(hp.dataset.drag??hp.dataset.sel),st=S.steps[i];{const c=st.t==='turn'?null:dispPt(st.x,st.y);$('hover').textContent=st.t==='turn'?`Step ${i+1} · turn to ${h2c(st.h)}°`:`Step ${i+1} · x ${c.x}  y ${c.y}`}}
+  else{const c=dispPt(p.x,p.y);$('hover').textContent=`x ${c.x}  y ${c.y}`}
   if(erasing&&mode==='edit'){const prev=snap();if(eraseAt(e))commit(prev);return}
   if(odrag){const p=pt(e,true),o=F[S.kind||'match'][odrag.i];if(o.x!==p.x||o.y!==p.y){o.x=p.x;o.y=p.y;odrag.moved=true;drawField()}return}
   if(drag){const s=S.steps[drag.i];if(s.x!==p.x||s.y!==p.y){s.x=p.x;s.y=p.y;drag.moved=true;drawField();renderCode();updateCard(drag.i)}}
@@ -710,9 +764,9 @@ const selF=(i,k,v,opts)=>`<select data-i="${i}" data-k="${k}">${opts.map(([a,b])
 function cardBody(s,i,P){
   const ph=P[i]?.auto||'';
   switch(s.t){
-    case 'move':return `<b>${s.fwd?'Drive':'Back up'}</b><label>x${nf(i,'x',s.x,0.5)}</label><label>y${nf(i,'y',s.y,0.5)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label>${cb(i,'fwd',s.fwd,'forwards')}<label>max${nf(i,'max',s.max,1)}</label><label>min${nf(i,'min',s.min,1)}</label><label>early${nf(i,'early',s.early,0.5)}</label>`;
-    case 'grab':return `<b>Grab pin</b><label>x${nf(i,'x',s.x,0.5)}</label><label>y${nf(i,'y',s.y,0.5)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label><label>look ms${nf(i,'limit',s.limit,100)}</label><label>trigger mm${nf(i,'mm',s.mm,5)}</label>`;
-    case 'turn':return `<b>Turn</b><label>heading${nf(i,'h',s.h,1)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label>`;
+    case 'move':{const c=dispPt(s.x,s.y);return `<b>${s.fwd?'Drive':'Back up'}</b><label>x${nf(i,'x',c.x,0.5)}</label><label>y${nf(i,'y',c.y,0.5)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label>${cb(i,'fwd',s.fwd,'forwards')}<label>max${nf(i,'max',s.max,1)}</label><label>min${nf(i,'min',s.min,1)}</label><label>early${nf(i,'early',s.early,0.5)}</label>`}
+    case 'grab':{const c=dispPt(s.x,s.y);return `<b>Grab pin</b><label>x${nf(i,'x',c.x,0.5)}</label><label>y${nf(i,'y',c.y,0.5)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label><label>look ms${nf(i,'limit',s.limit,100)}</label><label>trigger mm${nf(i,'mm',s.mm,5)}</label>`}
+    case 'turn':return `<b>Turn</b><label>heading${nf(i,'h',h2c(s.h),1)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label>`;
     case 'wait':return `<b>Wait until done</b>`;
     case 'height':return `<b>Height</b>${selF(i,'v',s.v,Object.keys(HEIGHTS).map(k=>[k,`${k} (${HEIGHTS[k]} ticks)`]))}`;
     case 'claw':return `<b>Claw</b>${selF(i,'v',s.v,[['close','close (127)'],['open','open (-127)'],['stop','stop (0)']])}`;
@@ -726,13 +780,15 @@ function cardBody(s,i,P){
 }
 function card(s,i,P){return `<div class="st${i===sel?' sel':''}${s.skip?' skip':''}" data-i="${i}"><div class="n" data-pick="${i}" title="Select">${i+1}</div><div class="body">${cardBody(s,i,P)}${cb(i,'skip',s.skip,'matchload (skip in mirror)')}</div><div class="ctl"><button data-act="up" data-i="${i}" aria-label="Move up">↑</button><button data-act="down" data-i="${i}" aria-label="Move down">↓</button><button data-act="dup" data-i="${i}" aria-label="Duplicate">⧉</button><button data-act="del" data-i="${i}" aria-label="Delete">✕</button></div></div>`}
 function renderSteps(){const P=poses(S);$('steps').innerHTML=S.steps.length?S.steps.map((s,i)=>card(s,i,P)).join(''):'<p class="note">No steps yet. Click the field or use the buttons above.</p>'}
-function updateCard(i){const P=poses(S),el=document.querySelector(`.st[data-i="${i}"] .body`);if(!el)return;['x','y'].forEach(k=>{const inp=el.querySelector(`[data-k="${k}"]`);if(inp)inp.value=S.steps[i][k]});document.querySelectorAll('#steps [data-k="to"]').forEach(inp=>{inp.placeholder=P[+inp.dataset.i]?.auto||''})}
+function updateCard(i){const P=poses(S),el=document.querySelector(`.st[data-i="${i}"] .body`);if(!el)return;{const st=S.steps[i];if('x' in st){const c=dispPt(st.x,st.y);['x','y'].forEach(k=>{const inp=el.querySelector(`[data-k="${k}"]`);if(inp)inp.value=c[k]})}}document.querySelectorAll('#steps [data-k="to"]').forEach(inp=>{inp.placeholder=P[+inp.dataset.i]?.auto||''})}
 
 let pre=null;
 $('steps').addEventListener('focusin',e=>{if(e.target.dataset.k)pre=snap()});
 $('steps').addEventListener('input',e=>{
   const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!k)return;const s=S.steps[i];
   if(t.type==='checkbox')s[k]=t.checked;
+  else if((k==='x'||k==='y')&&'x' in s&&t.value!==''&&!fsId()){const c=i2c(s.x,s.y);c[k]=+t.value;const q=c2i(c.x,c.y);s.x=q.x;s.y=q.y}
+  else if(k==='h'&&s.t==='turn'&&t.value!==''&&!fsId())s.h=h2i(+t.value);
   else if(t.type==='number')s[k]=t.value===''?'':+t.value;
   else if(k==='v'&&s.t==='height')s.v=+t.value;
   else if(k==='v'&&s.t==='wedge')s.v=t.value==='true';
@@ -824,7 +880,7 @@ const RDEF={L:15,W:15,pick:8,score:8,claw:'back',tol:3};
 let RBT=(()=>{try{const v=JSON.parse(localStorage.getItem('autolotl.robot')||'null');if(v&&v.L)return {...RDEF,...v}}catch{}return {...RDEF}})();
 const CS=()=>RBT.claw==='front'?1:-1;let PICK_R=RBT.tol,GOAL_R=RBT.tol;
 function renderRobotCfg(){$('rTol').value=RBT.tol;$('rL').value=RBT.L;$('rW').value=RBT.W;$('rPick').value=RBT.pick;$('rScore').value=RBT.score;$('rClaw').value=RBT.claw}
-function saveRobot(){PICK_R=GOAL_R=RBT.tol;if(ACTIVE){ACTIVE.robot={...RBT};ACTIVE.updated=Date.now();try{localStorage.setItem(APK,JSON.stringify(ACTIVE))}catch{}clearTimeout(pfSaveT);const A=ACTIVE;pfSaveT=setTimeout(()=>{if(A.local){const o=localProfiles();o[A.id]={...A};storeLocalProfiles(o)}else if(TDB)TDB.doc('profiles/'+A.id).set({team:A.team,name:A.name,updated:A.updated,data:JSON.stringify(A)}).catch(()=>{})},1500)}try{localStorage.setItem('autolotl.robot',JSON.stringify(RBT))}catch{}if(play)setPlay(play.T);else drawField();renderToggles()}
+function saveRobot(){PICK_R=GOAL_R=RBT.tol;if(ACTIVE){ACTIVE.robot={...RBT};ACTIVE.updated=Date.now();try{localStorage.setItem(APK,JSON.stringify(ACTIVE))}catch{}clearTimeout(pfSaveT);const A=ACTIVE;pfSaveT=setTimeout(()=>{if(A.local){const o=localProfiles();o[A.id]={...A};storeLocalProfiles(o);mergeProfiles()}else if(TDB&&(KEYS[A.team]||!accOn()))(async()=>{const old=A.id;await putProfile(A);if(old!==A.id)await TDB.doc('profiles/'+old).delete();try{localStorage.setItem(APK,JSON.stringify(A))}catch{}})().catch(()=>{})},1500)}try{localStorage.setItem('autolotl.robot',JSON.stringify(RBT))}catch{}if(play)setPlay(play.T);else drawField();renderToggles()}
 for(const [id,k] of [['rL','L'],['rW','W'],['rPick','pick'],['rScore','score'],['rTol','tol']])$(id).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=0){RBT[k]=v;saveRobot()}});
 $('rClaw').addEventListener('change',e=>{RBT.claw=e.target.value;saveRobot()});
 $('rReset').onclick=()=>{RBT={...RDEF};renderRobotCfg();saveRobot()};
@@ -922,7 +978,7 @@ const sig=()=>JSON.stringify([S.name,S.start,S.steps]);
 let edTimer=0,edPrev=null;
 function syncEditor(){const ed=$('codeEd'),pre=$('code');
   if(S.raw&&S.rawSig!==sig()){let keep=false;try{const [n0,,st0]=JSON.parse(S.rawSig);if(JSON.stringify(st0)===JSON.stringify(S.steps)){
-    let t=S.raw.replace(/\w+\.setPose\(\s*[-\d.]+\s*,\s*[-\d.]+\s*,\s*[-\d.]+\s*\)/,`${NM.chassis}.setPose(${num(S.start.x)}, ${num(S.start.y)}, ${num(S.start.h)})`);
+    let t=S.raw.replace(/\w+\.setPose\(\s*[-\d.]+\s*,\s*[-\d.]+\s*,\s*[-\d.]+\s*\)/,`${NM.chassis}.setPose(${codeXY(S.start.x,S.start.y)}, ${num(h2c(S.start.h))})`);
     if(n0!==S.name)t=t.replace(new RegExp('void\\s+'+n0+'\\s*\\('),`void ${S.name}(`);
     if(/\.setPose\(/.test(t)){S.raw=t;S.rawSig=sig();keep=true}}}catch{}if(!keep)S.raw=null}
   if(codeMirror){ed.hidden=true;pre.hidden=false;pre.textContent=gen(S,true);return}
@@ -974,14 +1030,14 @@ $('saved').addEventListener('click',e=>{const l=e.target.closest('[data-load]'),
   if(d){delete o[d.dataset.rdel];storeAll(o);renderSaved()}});
 
 /* ---------- header ---------- */
-function renderHead(){$('kind').value=S.kind||'match';$('alli').value=alliance();$('alli').disabled=S.kind==='skills';$('fname').value=S.name;$('sx').value=S.start.x;$('sy').value=S.start.y;$('sh').value=S.start.h}
+function renderHead(){$('kind').value=S.kind||'match';$('alli').value=alliance();$('alli').disabled=S.kind==='skills';$('fname').value=S.name;const sc=dispPt(S.start.x,S.start.y);$('sx').value=sc.x;$('sy').value=sc.y;$('sh').value=h2c(S.start.h)}
 let hpre=null;
 $('settings').addEventListener('focusin',()=>{hpre=snap()});
 $('settings').addEventListener('input',e=>{const id=e.target.id;
   if(id==='alli'){S.alliance=e.target.value;drawField();renderCode();return}
   if(id==='kind'){S.kind=e.target.value;if(S.kind==='skills'&&S.name==='runAuto')S.name='runSkills';if(S.kind==='match'&&S.name==='runSkills')S.name='runAuto';renderAll();return}
   if(id==='fname')S.name=e.target.value.replace(/[^\w]/g,'')||'runAuto';
-  if(id==='sx')S.start.x=+e.target.value;if(id==='sy')S.start.y=+e.target.value;if(id==='sh')S.start.h=+e.target.value;
+  if(id==='sx'||id==='sy'){const c=fsId()?{x:S.start.x,y:S.start.y}:i2c(S.start.x,S.start.y);c[id==='sx'?'x':'y']=+e.target.value;const q=fsId()?c:c2i(c.x,c.y);S.start.x=q.x;S.start.y=q.y}if(id==='sh')S.start.h=h2i(+e.target.value);
   if(id!=='snap'){drawField();renderCode()}});
 $('settings').addEventListener('change',()=>{if(hpre&&hpre!==snap()){commit(hpre);hpre=snap()}});
 
@@ -1232,7 +1288,7 @@ function parseProfile(chas,mot,auto){
   const pu=au.match(/(\w+)\.set_value\(/);if(pu)f.names.piston=pu[1];else if(pistons[0])f.names.piston=pistons[0];
   return f}
 function profSummary(p){const d=p.drive||{};return [d.rpm&&`${d.rpm} rpm`,d.wheel&&`${d.wheel}" wheels`,d.track&&`${d.track}" track`].filter(Boolean).join(' · ')||'default drivetrain'}
-function applyProfile(p,quiet){ACTIVE=p||null;
+function applyProfile(p,quiet){ACTIVE=p||null;if(p)setFS(p.field||FS0,true);
   NM={...NM0,...((p&&p.names)||{})};NM.rollers=csv(NM.rollers&&NM.rollers.join?NM.rollers.join(','):NM.rollers);NM.liftMotors=csv(NM.liftMotors&&NM.liftMotors.join?NM.liftMotors.join(','):NM.liftMotors);
   for(const k of Object.keys(HEIGHTS))delete HEIGHTS[k];Object.assign(HEIGHTS,(p&&p.heights&&Object.keys(p.heights).length)?p.heights:H0);
   if(p&&p.robot){RBT={...RDEF,...p.robot};renderRobotCfg();PICK_R=GOAL_R=RBT.tol;try{localStorage.setItem('autolotl.robot',JSON.stringify(RBT))}catch{}}
@@ -1288,6 +1344,24 @@ const pfEditing=()=>!!$('pfName');
 function openProfiles(){pfDelArm=null;renderPfList();$('pfModal').hidden=false}
 function maybeProfiles(){if(pfShown||!TDB)return;pfShown=true;openProfiles()}
 $('profBtn').onclick=openProfiles;
+/* field setup popup */
+$('fsBtn').onclick=()=>{$('fsModal').hidden=false;renderFS();$('fsDone').focus()};
+const fsClose=()=>{$('fsModal').hidden=true;fsPick=false;document.body.classList.remove('fspick');drawField();$('fsBtn').focus()};
+$('fsDone').onclick=fsClose;
+$('fsModal').addEventListener('keydown',e=>{if(e.key==='Escape')fsClose()});
+$('fsModal').addEventListener('click',e=>{if(e.target.id==='fsModal'){fsClose();return}
+  const o=e.target.closest('[data-fso]'),x=e.target.closest('[data-fsx]'),y=e.target.closest('[data-fsy]'),u=e.target.closest('[data-fsu]');
+  if(o){const [a,b]=o.dataset.fso.split(',').map(Number);setFS({...FS,o:[a,b]})}
+  else if(x){const d=DIRS.find(q=>q[0]===x.dataset.fsx),ax=scr2i(d[2],d[3]);let ay=FS.ay;if(ax[0]*ay[0]+ax[1]*ay[1]!==0)ay=FS.ax.slice(); /* keep axes perpendicular: old x direction becomes y */setFS({...FS,ax,ay})}
+  else if(y){const d=DIRS.find(q=>q[0]===y.dataset.fsy);setFS({...FS,ay:scr2i(d[2],d[3])})}
+  else if(u){setFS({...FS,u:+u.dataset.fsu});$('fsU').value=FS.u}
+  else if(e.target.id==='fsPickBtn'){fsPick=true;document.body.classList.add('fspick');$('fsModal').hidden=true;$('hover').textContent='Click where (0,0) should be';drawField();return}
+  else if(e.target.id==='fsReset'){setFS(FS0)}
+  else return;
+  renderFS()});
+$('fsU').addEventListener('change',()=>{const v=+$('fsU').value;if(v>0){setFS({...FS,u:v});renderFS()}else $('fsU').value=FS.u});
+document.addEventListener('keydown',e=>{if(fsPick&&e.key==='Escape'){fsPick=false;document.body.classList.remove('fspick');$('fsModal').hidden=false;renderFS()}});
+fsLabel();
 $('pfModal').addEventListener('click',async e=>{const t=e.target,id=k=>t.closest('['+k+']')?.getAttribute(k);
   if(t.id==='pfClose'){$('pfModal').hidden=true;return}
   if(t.id==='pfDefault'){applyProfile(null);$('pfModal').hidden=true;return}
