@@ -46,4 +46,4 @@ The Claude version's team library doesn't copy over by itself. For each route: o
 - **Changing a team's code** (owner only) re-locks that team's saved routes with the new code. Everyone on that team has to type the new code.
 - **Anyone signed in can delete items**, because Firebase can't check a team code. The data stays unreadable to other teams, but share the link only with people you trust.
 - **Free limits:** Firebase's free plan allows 50,000 reads and 20,000 writes a day, which is far more than 4 robotics teams will use.
-- **Updating the app:** upload a new `index.html` to the repo. Don't overwrite your filled-in `firebase-config.js`.
+- **Updating the app:** upload a new `index.html` to the repo. Don't overwrite your filled-in `firebase-config.js`.     
