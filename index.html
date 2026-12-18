@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autolotl</title>
+<meta name="claude:search" content="Autolotl is a route planner for VEX V5 robots that turns clicks on a 12 by 12 foot field into PROS and LemLib autonomous code. Pick tools from a side bar, click waypoints, add lift, claw, roller and wedge actions, edit where pins and cups sit, and copy the generated C++ function or its mirrored version. Works like a path planner or auton builder, with a dark field map between a tool bar and a step list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6f3f8,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0b2c39);--soft:light-dark(#f1f8fb,#082733);--line:light-dark(#cfe4ec,#1a4555);--mute:light-dark(#53707b,#8fb1bd);--pink:#ff2e7e;--field:#27313a;--bar:#06222e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:34px;cursor:pointer}
+button:hover{border-color:var(--pink)}:focus-visible{outline:2px solid var(--pink);outline-offset:1px}
+button.on,button.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+input,select,textarea{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:4px 7px;font-size:14px}
+pre,code,textarea.code{font-family:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style id="brand">
+/* 15442X Axolotl branding: black, white, pink #ee92ed, light pink #f7b8f6 */
+:root{--bg:light-dark(#fff6fe,#0b090b);--ink:light-dark(#0b090b,#ffffff);--card:light-dark(#ffffff,#151115);--soft:light-dark(#fdeefd,#1d171d);--line:light-dark(#f2cdf1,#3e2e3e);--mute:light-dark(#6c506b,#c3a9c2);--pink:#ee92ed;--pink2:#f7b8f6;--bar:#000;--field:#221c22}
+.top{background:#000!important;color:#fff!important}
+.top .tb,.top .hist button,.seg{background:#1d171d!important;border-color:#3e2e3e!important;color:#fff!important}
+.seg button,#tabs button{color:#c3a9c2!important}.seg button.on{color:#000!important}#tabs button.on,#tabs button:hover{color:#fff!important}
+button.on,button.pri,.seg2 button.on,.side .list button.on,#rotCtl button.on,.st.skip .n{color:#000!important}
+#rotCtl button{background:#000c!important;border-color:#3e2e3e!important;color:#fff!important}
+#rotCtl button.on{background:var(--pink)!important;border-color:var(--pink)!important}
+#hover{background:#000c!important}#axModal{background:#000c}
+.top h1{font-family:"Alfa Slab One",Georgia,serif!important;font-weight:400!important;letter-spacing:.4px;font-size:24px!important}
+.top h1 span{color:var(--pink)!important}
+#f [stroke="#ff2e7e"],#key [stroke="#ff2e7e"],.side [stroke="#ff2e7e"]{stroke:#ee92ed}#f [fill="#ff2e7e"],.side [fill="#ff2e7e"]{fill:#ee92ed}
+#f [fill="#ff8fb8"]{fill:#f7b8f6}
+#f rect[fill="#2c3741"]{fill:#2a232a}#f rect[fill="#323f4a"]{fill:#312931}#f line[stroke="#4b5a66"]{stroke:#4a3d49}#f [fill="#9fb3bf"]{fill:#c3a9c2}#f rect[stroke="#9fb3bf"]{stroke:#c3a9c2}
+#themeBtn{min-width:38px}
+:root[data-at=light]{color-scheme:light!important}:root[data-at=dark]{color-scheme:dark!important}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bar);color:#dff1f7;display:flex;align-items:center;gap:6px 22px;padding:0 18px;flex-wrap:wrap;min-height:56px}
+.top .tb{background:#0f3a4a;border-color:#1d5366;color:#dff1f7}.top .tb[aria-pressed=false]{background:none}
+.seg{display:flex;background:#0f3a4a;border:1px solid #1d5366;border-radius:9px;padding:2px}.seg button{background:none;border:0;color:#a9c7d2;min-height:30px;padding:2px 12px;border-radius:7px}.seg button.on{background:var(--pink);color:#fff}
+body.runview .side,body.runview .right,body.runview #settings,body.runview #key,body.runview .hint,body.runview #tabs{display:none}
+
+body.runview #wrap{width:min(100%,calc(100vh - 230px))}
+.top h1{font-size:22px;padding:12px 0;color:#fff}.top h1 span{color:var(--pink)}
+#tabs{display:flex;gap:2px;flex-wrap:wrap;margin-right:auto}
+#tabs button{background:none;border:0;border-radius:0;color:#a9c7d2;padding:0 14px;min-height:56px;border-bottom:3px solid transparent;font-weight:500}
+#tabs button:hover{color:#fff}#tabs button.on{color:#fff;border-bottom-color:var(--pink);background:none}
+.top .hist{display:flex;gap:6px;margin-left:auto}.top .hist button{background:#0f3a4a;border-color:#1d5366;color:#dff1f7}
+</style>
+<header class="top">
+  <button id="toolsBtn" class="tb" aria-label="Show or hide tools" aria-pressed="true" title="Show or hide the tools panel (H)">☰ Tools</button>
+  <h1><span>Auto</span>lotl</h1>
+  <div class="seg" id="vmode" role="group" aria-label="View"><button data-v="plan">Planning</button><button data-v="run">Running</button></div>
+  <button id="profBtn" class="tb" title="Choose or create a robot profile">🤖 Choose robot</button>
+  <nav id="tabs" aria-label="Views">
+    <button data-tab="spots">Field editor</button><button data-tab="code" class="on">Code</button><button data-tab="import">Import code</button><button data-tab="saved">Saved routes</button><button data-tab="robot">Robot</button>
+  </nav>
+  <div class="hist"><button id="authBtn" hidden title="Sign in to save routes with your team">Sign in</button><button id="themeBtn" title="Switch between light and dark mode" aria-label="Switch light or dark mode">◐</button><button id="undo" aria-label="Undo">↶ Undo</button><button id="redo" aria-label="Redo">↷ Redo</button></div>
+</header>
+
+<style>
+.app{display:grid;grid-template-columns:196px minmax(0,1fr) minmax(340px,0.85fr);gap:16px;padding:16px 18px 24px;max-width:1700px;margin:auto;align-items:start}
+@media(max-width:1180px){.app{grid-template-columns:180px minmax(0,1fr)}.right{grid-column:1/-1}}
+.app.notools{grid-template-columns:minmax(0,1fr) minmax(340px,0.85fr)}.app.notools .side{display:none}
+@media(max-width:1180px){.app.notools{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.app{grid-template-columns:minmax(0,1fr)}}
+.side{position:sticky;top:72px;display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:calc(100vh - 88px);overflow:auto}
+@media(max-width:720px){.side{position:static;max-height:none}}
+.side h3{font-size:12px;font-weight:600;color:var(--mute);margin:2px 4px 4px;font-family:Inter,sans-serif}
+.side .list{display:grid;gap:3px}
+.side .list button{display:flex;align-items:center;gap:9px;text-align:left;border-color:transparent;background:none;font-size:13.5px;padding:5px 8px;min-height:34px}
+.side .list button:hover{background:var(--soft);border-color:var(--line)}
+.side .list button.on{background:var(--pink);color:#fff}
+.side .list svg{width:22px;height:22px;flex:none;border-radius:5px;background:var(--field)}
+.side kbd{margin-left:auto;font:11px "JetBrains Mono",monospace;opacity:.6}
+@media(max-width:720px){.side .list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+</style>
+<main class="app" id="app">
+<aside class="side" aria-label="Tools">
+  <div id="routeTools">
+    <h3>Draw on the field</h3><div class="list" id="modes"></div>
+    <h3 style="margin-top:12px">Add an action</h3><div class="list" id="adds"></div>
+  </div>
+  <div id="fieldTools" hidden>
+    <h3>Field pieces</h3><div class="list" id="palette"></div>
+  </div>
+</aside>
+
+<style>
+.center{display:grid;gap:10px;align-content:start}
+#settings{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+#settings label{display:grid;font-size:11.5px;color:var(--mute);gap:1px}
+#settings input{width:70px}#settings #fname{width:150px}
+#wrap{position:relative;background:var(--field);border-radius:12px;padding:6px;aspect-ratio:1;width:min(100%,calc(100vh - 210px));min-width:min(100%,320px);margin-inline:auto}
+#rotCtl{position:absolute;right:12px;top:10px;display:flex;gap:4px}#rotCtl button{min-height:30px;width:34px;padding:0;font-size:17px;background:#06222ecc;border-color:#2c5566;color:#dff1f7}#rotCtl button:hover{border-color:var(--pink)}#rotCtl button.on{background:var(--pink);border-color:var(--pink);color:#fff}
+#f{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#hover{position:absolute;right:14px;top:46px;font:12px "JetBrains Mono",monospace;color:#dff1f7;background:#06222ecc;padding:2px 7px;border-radius:5px;pointer-events:none}
+#play{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px}#play input{flex:1;accent-color:var(--pink);padding:0;border:0;background:none}#pTime{font:12.5px "JetBrains Mono",monospace;min-width:92px;text-align:right}
+#pState{font-size:12.5px;color:var(--mute);text-align:center;min-height:19px}#pState b{color:var(--ink);font-weight:600}
+#key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);justify-content:center}#key span{display:inline-flex;align-items:center;gap:5px}#key svg{width:18px;height:18px;background:var(--field);border-radius:4px}
+#time .tl{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;flex-wrap:wrap}#time .tl span:first-child{font-weight:600}
+.tbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}.tbar i{display:block;height:100%;background:var(--ink);width:0}.tbar i.over{background:var(--pink)}
+.hint{font-size:12.5px;color:var(--mute);text-align:center}
+</style>
+<section class="center">
+  <div id="settings">
+    <label>Auton type<select id="kind"><option value="match">Match auto (15 s)</option><option value="skills">Skills (60 s)</option></select></label>
+    <label>Alliance<select id="alli"><option value="red">Red</option><option value="blue">Blue</option></select></label>
+    <label>Function<input id="fname" value="runAWP"></label>
+    <label>Start x<input id="sx" type="number" step="0.5"></label>
+    <label>Start y<input id="sy" type="number" step="0.5"></label>
+    <label>Start θ<input id="sh" type="number" step="1"></label>
+    <label>Snap<select id="snap"><option value="0.5">0.5 in</option><option value="1" selected>1 in</option><option value="3">3 in</option><option value="6">6 in</option></select></label>
+  </div>
+  <div id="wrap"><svg id="f" viewBox="-78 -78 156 156" aria-label="Field map. Click to add steps."></svg><div id="hover">x — y —</div><div id="rotCtl"><button id="rotL" title="Turn your view 90° left (coordinates stay the same)" aria-label="Rotate view left">⟲</button><button id="rotR" title="Turn your view 90° right (coordinates stay the same)" aria-label="Rotate view right">⟳</button><button hidden id="flipF" title="Mirror the field for this route" aria-label="Mirror field">⇋</button><button id="frontBtn" title="Switch which side of the robot is drawn as the front" aria-label="Flip robot front" style="width:auto;padding:0 9px;font-size:13px">⇅ Front</button><button hidden id="axBtn" title="Choose which way the x and y axes point" aria-label="Axis directions" style="width:auto;padding:0 9px;font-size:13px">± Axes</button></div></div>
+  <div id="play"><button id="pRun" class="pri">▶ Run</button><button id="pStop" title="Stop and put the robot back at the start">↺ Reset</button>
+    <select id="pSpeed" aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    <input id="pScrub" type="range" min="0" max="1000" value="0" aria-label="Scrub through the run"><span id="pTime">0.0 s</span></div>
+  <div id="pState"></div>
+  <div id="key" aria-label="Key"></div>
+  <div id="time"><div class="tl"><span id="tlab"></span><span id="tnote"></span></div><div class="tbar"><i id="tfill"></i></div><div class="tl" style="margin-top:6px"><span id="togLab"></span><span id="togNote"></span></div></div>
+  <div class="hint" id="hint"></div>
+</section>
+
+<style>
+.right{display:grid;gap:12px;align-content:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2{font-size:19px;margin-bottom:10px}
+#steps{display:grid;gap:6px;max-height:calc(100vh - 170px);overflow:auto;padding-right:2px}
+.st{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:var(--soft)}
+.st.sel{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.st .n{font:600 12.5px "Space Grotesk",sans-serif;background:var(--ink);color:var(--bg);border-radius:6px;text-align:center;padding:3px 0;cursor:pointer}
+.st.skip .n{background:var(--pink);color:#fff}
+.st .body{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:13px}
+.st .body b{font-weight:600;min-width:58px}
+.st .body label{display:inline-flex;gap:4px;align-items:center;color:var(--mute)}
+.st .body input[type=number]{width:60px}
+.st .body textarea{width:100%;min-height:52px;font-size:12px}
+.st .ctl{display:flex;gap:2px}
+.st .ctl button{min-height:26px;padding:1px 6px;font-size:12px;border-color:transparent;background:none}.st .ctl button:hover{border-color:var(--line);background:var(--card)}
+pre#code{margin:0;font-size:12.5px;line-height:1.45;max-height:calc(100vh - 250px);overflow:auto;white-space:pre;background:var(--soft);border-radius:8px;padding:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+#imp{width:100%;min-height:200px;font-size:12px}
+.spot{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 30px;gap:6px;margin-bottom:5px}
+.saved{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.saved span{flex:1}
+.note{font-size:12.5px;color:var(--mute);margin:6px 0 0}
+</style>
+<section class="right">
+  <div class="panel" data-p="steps" hidden>
+    <div class="row"><div class="seg2"><button data-goto="code">Code</button><button class="on" data-goto="steps">Steps</button></div></div>
+    <div id="steps"></div>
+  </div>
+
+  <div class="panel" data-p="code">
+    <div class="row">
+      <div class="seg2" style="margin-right:8px"><button class="on" data-goto="code">Code</button><button data-goto="steps">Steps</button></div><button id="cNormal" class="on">Normal</button><button id="cMirror">Mirror</button>
+      <button id="selAll" style="margin-left:auto" title="Highlight all the code so you can copy it with Ctrl+C">Select all</button><button id="copy" class="pri">Copy code</button>
+    </div>
+    <textarea id="codeEd" class="code" spellcheck="false" autocomplete="off" aria-label="Auton code. Edit it and the field updates."></textarea><pre id="code" hidden></pre>
+    <div class="row" style="margin:10px 0 0;align-items:center"><p class="note" id="mnote" style="margin:0;flex:1"></p><span class="note" id="qsMsg" role="status" style="margin:0"></span><button id="qsNew" title="Start a new empty route (Ctrl+Z brings the old one back)">+ New route</button><button id="qsSave" class="pri" title="Save this route in this browser">Save</button><button id="qsTeam" title="Save this route to the team library">Save to team</button></div>
+  </div>
+
+  <div class="panel" data-p="import" hidden>
+    <h2>Import code</h2>
+    <p class="note" style="margin:0 0 8px">Paste an existing auton function. Moves, turns, Height, claw, rollers, wedge, delays and distanceReset become editable steps. Loops and anything else are kept as raw code.</p>
+    <textarea id="imp" class="code" placeholder="void runAWP(){ ... }"></textarea>
+    <div class="row" style="margin-top:8px"><button id="doImp" class="pri">Replace route with this code</button><span class="note" id="impMsg"></span></div>
+  </div>
+
+  <div class="panel" data-p="spots" hidden>
+    <h2 id="edKind">Field editor</h2>
+    <p class="note" style="margin:0 0 10px">Pick a piece on the left, then click the field to place it. Drag pieces to move them, arrow keys nudge, Delete removes. Erase takes the whole stack you click, and you can drag it across pieces. Goals are fixed: they can't be moved or erased, and erasing on a goal takes one scored pin off. Click a pin with the black cup tool (or a cup with the pin tool) to make a pin-on-cup. Click a goal with the pin tool to add a scored pin (Shift-click takes one off), or select a goal and use the + and − buttons. Match and Skills each keep their own layout.</p>
+    <div class="row"><button id="fReset">Reset to default</button><button id="fClear">Clear pins and cups</button><span class="note" id="fCount" style="margin:0"></span><button id="edOn" style="margin-left:auto">Done editing</button></div>
+    <div id="goalCtl" class="row" hidden style="background:var(--soft);border-radius:9px;padding:8px 10px"><b id="goalName"></b><span style="margin-left:auto" class="note">Pins scored</span><button id="gMinus" aria-label="One fewer pin">−</button><b id="goalN" style="min-width:22px;text-align:center"></b><button id="gPlus" aria-label="One more pin">+</button></div>
+    <h2 style="font-size:16px;margin:16px 0 4px">Labels</h2>
+    <p class="note" style="margin:0 0 8px">Name spots you aim for, like a scoring position.</p>
+    <div id="spots"></div>
+    <button id="addSpot">Add label</button>
+  </div>
+
+  <div class="panel" data-p="robot" hidden>
+    <h2>Robot config</h2>
+    <p class="note" style="margin:0 0 12px">Measure in inches. Distances are from the center of the robot (the tracking center). These set the robot's size on the map, when it touches a toggle, and where the claw picks up and scores pins during a run.</p>
+    <div class="rgrid">
+      <label>Length (front to back)<input id="rL" type="number" step="0.25" min="4" max="24"></label>
+      <label>Width (side to side)<input id="rW" type="number" step="0.25" min="4" max="24"></label>
+      <label>Claw side<select id="rClaw"><option value="back">Back</option><option value="front">Front</option></select></label>
+      <label>Center to pin, to pick it up<input id="rPick" type="number" step="0.25" min="0" max="30"></label>
+      <label>Center to goal, to score<input id="rScore" type="number" step="0.25" min="0" max="30"></label>
+      <label>Pick up / score tolerance<input id="rTol" type="number" step="0.25" min="0.5" max="12"></label>
+    </div>
+    <p class="note">On the map, the yellow ring on the robot shows where it picks up a pin and the pink ring shows where it scores. Anything within the tolerance of those points gets picked up. A pin you're holding scores by itself when the pink ring sits on a goal for half a second (or right away if the claw opens or rollers reverse there). The rollers are on the side opposite the claw. Saved in this browser.</p>
+    <button id="rReset" style="margin-top:8px">Reset to defaults</button>
+  </div>
+  <style>#codeEd{width:100%;min-height:calc(100vh - 270px);font-size:12.5px;line-height:1.45;white-space:pre;overflow:auto;tab-size:2;resize:vertical;background:var(--soft);color:var(--ink);border-radius:8px;padding:10px}</style>
+  <style>body.nofield:not(.runview) .center,body.nofield:not(.runview) .side{display:none}body.nofield:not(.runview) .app{grid-template-columns:minmax(0,1fr)!important;max-width:900px}.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 14px}.rgrid label{display:grid;gap:3px;font-size:12.5px;color:var(--mute)}.rgrid input,.rgrid select{font-size:16px;color:var(--ink)}</style>
+
+  <div class="panel" data-p="saved" hidden>
+    <h2>Saved routes</h2>
+    <div class="row"><button id="saveR" class="pri">Save current route</button><button id="newR">New empty route</button></div>
+    <div id="saved"></div>
+    <p class="note">Routes above are saved in this browser only.</p>
+    <h2 style="font-size:17px;margin:22px 0 4px">Team library</h2>
+    <p class="note" style="margin:0 0 10px">Shared with everyone in the program who opens this app. Save a route here and every team can open it.</p>
+    <div class="row"><label class="note" style="margin:0;display:grid;gap:2px">Your team<input id="tmName" list="tmList" placeholder="e.g. 15442X" style="width:140px;font-size:16px"></label><datalist id="tmList"></datalist>
+      <button id="tmSave" class="pri" style="align-self:end">Save current route to team library</button>
+      <label class="note" style="margin:0 0 0 auto;display:grid;gap:2px">Show<select id="tmFilter"><option value="">All teams</option></select></label></div>
+    <p class="note" id="tmMsg" role="status"></p>
+    <p class="note" id="tmMine"></p>
+    <div class="row" id="joinRow" hidden><input id="joinCode" placeholder="Team join code" style="width:170px;font-size:16px" autocomplete="off"><button id="joinBtn">Join team</button><span class="note" id="joinMsg" style="margin:0"></span></div>
+    <div id="tmRoutes"></div>
+    <div id="accPanel" hidden style="margin-top:24px;border-top:1px solid var(--line);padding-top:16px">
+      <h2 style="font-size:17px;margin:0 0 4px">Team access <span class="note" style="font-weight:400">(only you see this)</span></h2>
+      <p class="note" style="margin:0 0 10px">Each team's routes and robots are locked with its join code: only people who typed that code (and you) can open them, even with developer tools. Ticking a team for someone below no longer unlocks it; they need the code. Use codes that are hard to guess (8+ characters).</p>
+      <div class="row"><b style="font-size:13px">Teams</b><span id="accTeams" style="display:flex;gap:6px;flex-wrap:wrap"></span><input id="accNewTeam" placeholder="Add team, e.g. 15442A" style="width:170px;font-size:16px"><button id="accAddTeam">Add team</button></div>
+      <div class="row" id="accCodes" style="align-items:end"></div>
+      <p class="note" style="margin:-4px 0 10px">Give a team's join code to its members. They type it under Team library to see that team. Changing a code re-locks that team's routes with the new one and removes everyone who joined with the old code.</p>
+      <div class="scroll"><table id="accTable" style="border-collapse:collapse;font-size:13px;width:100%"></table></div>
+      <h3 style="font-size:13px;margin:12px 0 4px">People who've opened Autolotl</h3><div id="accSeen" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <p class="note" style="margin:4px 0 0">Editors show up here after they open the app once. Viewers and Commenters can't be listed, so give them a join code instead.</p>
+      <div class="row" style="margin-top:10px;position:relative"><input id="accSearch" placeholder="Add a person: type a name or email" style="flex:1;font-size:16px" autocomplete="off"><div id="accHits" style="width:100%;display:grid;gap:4px"></div></div>
+      <p class="note" id="accMsg" role="status"></p>
+    </div>
+    <style>#accTable th,#accTable td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center}#accTable th:first-child,#accTable td:first-child{text-align:left}#accTeams span{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;display:inline-flex;align-items:center;gap:4px;font-size:13px}#accTeams button{min-height:24px;padding:0 6px;border:0;background:none}#accHits button{text-align:left}</style>
+  </div>
+</section>
+<section class="runcode" aria-label="Code as it runs"><div class="panel"><div class="row"><div class="seg2" id="rcTabs"><button data-rc="gen" class="on">Generated code</button><button data-rc="raw">Imported code</button></div></div><pre id="rcode"></pre><p class="note" id="rcNote"></p></div></section>
+</main>
+<style>
+.runcode{display:none}
+body.runview .runcode{display:block;align-self:start;position:sticky;top:72px}
+body.runview .app{grid-template-columns:minmax(0,1fr) minmax(320px,0.75fr)!important;max-width:1600px}
+@media(max-width:900px){body.runview .app{grid-template-columns:minmax(0,1fr)!important}}
+#rcode{margin:0;font-size:12.5px;line-height:1.5;max-height:calc(100vh - 150px);overflow:auto;background:var(--soft);border-radius:8px;padding:8px 0}
+#rcode span{display:block;padding:0 10px;white-space:pre;border-left:3px solid transparent}
+#rcode span.cur{background:color-mix(in srgb,var(--pink) 22%,transparent);border-left-color:var(--pink)}
+#rcode span.done{opacity:.55}
+.seg2{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:2px}.seg2 button{border:0;background:none;min-height:30px;font-size:13px;border-radius:7px}.seg2 button.on{background:var(--pink);color:#fff}.seg2 button:disabled{opacity:.4;cursor:default}
+</style>
+<style>
+#axModal{position:fixed;inset:0;background:#06222ecc;display:grid;place-items:center;z-index:20;padding:16px}
+#axModal[hidden]{display:none}
+#axModal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:560px;width:100%}
+#axModal h2{font-size:22px;margin-bottom:4px}
+#axOpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+#axOpts button{display:grid;justify-items:center;gap:6px;padding:12px;font:600 20px "Space Grotesk",sans-serif}
+#axOpts button span{font:400 12.5px Inter,sans-serif;color:inherit;opacity:.8}
+#axOpts svg{width:110px;height:110px;background:var(--field);border-radius:10px}
+</style>
+<div id="pfModal" hidden role="dialog" aria-modal="true" aria-labelledby="pfTitle"><div class="box"><h2 id="pfTitle">Choose your robot</h2><div id="pfBody"></div></div></div>
+<style>#pfModal{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:28;padding:16px}#pfModal[hidden]{display:none}#pfModal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:900px;width:100%;max-height:92vh;overflow:auto}#pfModal h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:26px;margin-bottom:6px}
+.pfCard{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--soft)}.pfCard.on{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink)}
+.pfUp{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.pfUp textarea{width:100%;min-height:110px;font-size:12px;margin-top:6px}.pfUp input[type=file]{font-size:12.5px;max-width:100%}
+.pfGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 12px}.pfl{display:grid;gap:3px;font-size:12.5px;color:var(--mute)}.pfl input,.pfl select{font-size:15px;color:var(--ink);width:100%}</style>
+<div id="obModal" hidden role="dialog" aria-modal="true" aria-labelledby="obTitle"><div class="box">
+  <h2 id="obTitle"><span style="color:var(--pink)">Welcome</span> to Autolotl</h2>
+  <p class="note" style="margin:4px 0 14px">Pick your team and type its join code to see your team's routes. Ask your team lead for the code.</p>
+  <form id="obForm" style="display:grid;gap:12px">
+    <label class="note" style="margin:0;display:grid;gap:4px">Your team<select id="obTeam" style="font-size:16px;padding:8px"></select></label>
+    <label class="note" style="margin:0;display:grid;gap:4px">Team join code<input id="obCode" autocomplete="off" style="font-size:16px;padding:8px"></label>
+    <p class="note" id="obMsg" role="status" style="margin:0;min-height:18px"></p>
+    <div class="row" style="margin:0;justify-content:flex-end"><button type="button" id="obSkip">Skip for now</button><button type="submit" class="pri">Join team</button></div>
+  </form>
+</div></div>
+<style>#obModal{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:30;padding:16px}#obModal[hidden]{display:none}#obModal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:420px;width:100%}#obModal h2{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:26px}</style>
+<div id="axModal" hidden role="dialog" aria-modal="true" aria-labelledby="axTitle"><div class="box">
+  <h2 id="axTitle">Which way do the axes point?</h2>
+  <p class="note" style="margin:0">Pick the signs of x and y in the top-right quadrant of the map. The field stays put, and your route and code coordinates are read with the new axes.</p>
+  <div id="axOpts"></div>
+  <div class="row" style="margin:0;justify-content:flex-end"><button id="axClose">Close</button></div>
+</div></div>
+
+<script src="firebase-config.js"></script>
+<script>
+/* Firebase bridge: gives the app the same db/user calls it used inside Claude.
+   With no config (or an empty apiKey) the app runs without team saving. */
+(()=>{const c=window.AUTOLOTL_FIREBASE;if(!c||!c.firebase||!c.firebase.apiKey)return;let ok,bad;
+  window.__fb=new Promise((a,b)=>{ok=a;bad=b});window.__fbOk=ok;window.__fbBad=bad;
+  window.claude={use:async n=>{try{const fb=await window.__fb;return fb.use(n)}catch(e){return null}}};})();
+</script>
+<script type="module">
+const C=window.AUTOLOTL_FIREBASE;
+if(C&&C.firebase&&C.firebase.apiKey){try{
+  const V='10.12.2',G=`https://www.gstatic.com/firebasejs/${V}/`;
+  const {initializeApp}=await import(G+'firebase-app.js');
+  const {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut}=await import(G+'firebase-auth.js');
+  const {getFirestore,doc,collection,getDoc,getDocs,setDoc,deleteDoc,onSnapshot}=await import(G+'firebase-firestore.js');
+  const app=initializeApp(C.firebase),auth=getAuth(app),fs=getFirestore(app);
+  const me=await new Promise(r=>{const un=onAuthStateChanged(auth,u=>{un();r(u)})});
+  const btn=document.getElementById('authBtn');btn.hidden=false;
+  if(me){btn.textContent='Sign out';btn.title='Signed in as '+(me.email||'');btn.onclick=async()=>{await signOut(auth);location.reload()}}
+  else{btn.textContent='Sign in';btn.onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());location.reload()}catch(e){alert('Sign-in did not finish: '+(e.code||e.message))}}}
+  const err=e=>{const m={'permission-denied':'invalid_argument','resource-exhausted':'quota_exceeded'}[e&&e.code];return Object.assign(new Error(e&&e.message||'error'),{code:m||(e&&e.code)||'unknown'})};
+  const snap=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:{fromCache:s.metadata.fromCache}});
+  const D=p=>{const r=doc(fs,p);return {
+    get:async()=>{try{return snap(await getDoc(r))}catch(e){throw err(e)}},
+    set:async v=>{try{await setDoc(r,v)}catch(e){throw err(e)}},
+    delete:async()=>{try{await deleteDoc(r)}catch(e){throw err(e)}},
+    onSnapshot:(cb,eb)=>onSnapshot(r,s=>cb(snap(s)),e=>eb&&eb(err(e)))}};
+  const Col=p=>({onSnapshot:(cb,eb)=>onSnapshot(collection(fs,p),s=>cb({docs:s.docs.map(snap),metadata:{fromCache:s.metadata.fromCache}}),e=>eb&&eb(err(e)))});
+  const db={doc:D,collection:Col};
+  const owner=!!me&&!!me.email&&me.email.toLowerCase()===String(C.owner||'').toLowerCase();
+  if(me){try{await setDoc(doc(fs,'people/'+me.uid),{name:me.displayName||'',email:me.email||'',seen:Date.now()})}catch(e){}}
+  const people=async()=>{try{const q=await getDocs(collection(fs,'people'));const o={};q.forEach(d=>o[d.id]=d.data());return o}catch{return {}}};
+  const user={isOwner:async()=>owner,id:async()=>me&&me.uid,
+    profiles:async ids=>{const all=await people(),o={};for(const id of ids||[])if(all[id])o[id]={name:all[id].name,email:all[id].email};return o},
+    search:async q=>{q=String(q||'').toLowerCase();const all=await people();return Object.entries(all).filter(([,p])=>!q||(p.name+' '+p.email).toLowerCase().includes(q)).map(([id,p])=>({id,name:p.name,email:p.email}))}};
+  window.__fbOk({use:n=>me?(n==='db'?db:n==='user'?user:null):null});
+}catch(e){console.error('Firebase did not start',e);window.__fbBad&&window.__fbBad(e)}}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>String(+(+n).toFixed(2));
+const norm=h=>((h+180)%360+360)%360-180;
+const R=Math.PI/180;
+
+const SAMPLE=`void runAWP(){
+  left_motors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  right_motors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  chassis.setPose(-18, -58, 45);
+  Height = 15;
+  pros::delay(300);
+  chassis.moveToPoint(-15, -62, 350, {.forwards = false, .minSpeed = 127});
+  chassis.waitUntilDone();
+  Height = 16;
+  chassis.turnToHeading(23, 400);
+  chassis.moveToPoint(-18, -72, 800, {.forwards = false, .minSpeed = 127});
+  claw.move(127);
+  chassis.turnToHeading(90, 500);
+  Height = 5;
+  chassis.moveToPoint(0, -54, 650);
+  chassis.turnToHeading(170, 600);
+  chassis.moveToPoint(4, -72, 400);
+  chassis.waitUntilDone();
+  toggle1.move(-127);
+  toggle2.move(-127);
+  lift1.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  lift2.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);
+  chassis.moveToPoint(4, -72, 480, {.maxSpeed = 40});
+  chassis.waitUntilDone();
+  toggle1.move(0);
+  toggle2.move(0);
+  Height = 6;
+  chassis.moveToPoint(15, -60, 600, {.forwards = false, .minSpeed = 127});
+  chassis.moveToPoint(24, -48, 600, {.forwards = false});
+  chassis.waitUntilDone();
+  Height = 1;
+  pros::delay(150);
+  claw.move(-127);
+  pros::delay(150);
+}`;
+
+const DEF_SPOTS=[];
+const OLD_SPOTS=['Alliance goal score (runAWP)','Score spot (runAWP pin 2)','Matchload spot'];
+const dropOld=st=>{st.spots=(st.spots||[]).filter(sp=>!OLD_SPOTS.includes(sp.n));return st};
+/* Override field, read from the field diagrams. Top of map = +y, red station on the left (-x). */
+const GOALS=[[-24,48,'n'],[24,48,'b'],[-48,24,'n'],[48,24,'b'],[0,0,'n'],[-48,-24,'r'],[48,-24,'n'],[-24,-48,'r'],[24,-48,'n']];
+const STARS=[[-48,48],[-24,24],[24,-24],[48,-48]];
+const PINS=[[48,48],[24,24],[-24,-24],[-48,-48],[-70,24],[-70,-24],[70,24],[70,-24],[-24,70],[24,70],[-24,-70],[24,-70]];
+const CUPS=[[0,24,'ru'],[24,0,'ru'],[-24,0,'bu'],[0,-24,'bu']];
+const COL={n:'#111',r:'#e23b4a',b:'#2aa7e0'};
+const LIMIT={match:15,skills:60};
+
+const HEIGHTS={0:0,1:2000,2:1500,3:3250,4:2875,5:5250,6:4750,7:6500,8:6500,9:8500,10:8500,11:12000,12:14000,14:900,15:1200,16:500};
+const H0={...HEIGHTS},RQ=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const NM0={chassis:'chassis',left:'left_motors',right:'right_motors',claw:'claw',clawClose:127,sensor:'claw_distance',rollers:['toggle1','toggle2'],rollOn:-127,lift:'Height',liftMotors:['lift1','lift2'],piston:'wedge'};
+let NM={...NM0,rollers:[...NM0.rollers],liftMotors:[...NM0.liftMotors]};
+function canon(l){const rep=(n,c)=>{if(n&&n!==c&&l.startsWith(n+'.'))l=c+l.slice(n.length)};
+  rep(NM.chassis,'chassis');rep(NM.left,'left_motors');rep(NM.right,'right_motors');
+  const flip=x=>x.replace(/move\((-?\d+)\)/,(m,v)=>`move(${-v||0})`);
+  if(NM.claw&&l.startsWith(NM.claw+'.move(')){l='claw'+l.slice(NM.claw.length);if(NM.clawClose<0)l=flip(l)}
+  NM.rollers.forEach((r,i)=>{if(r&&l.startsWith(r+'.move(')){l=(i?'toggle2':'toggle1')+l.slice(r.length);if(NM.rollOn>0)l=flip(l)}});
+  NM.liftMotors.forEach((r,i)=>{if(r&&l.startsWith(r+'.set_brake_mode'))l=(i?'lift2':'lift1')+l.slice(r.length)});
+  if(NM.lift&&NM.lift!=='Height'){const m=l.match(new RegExp('^'+RQ(NM.lift)+'\\s*=\\s*(\\d+)\\s*;'));if(m)l=`Height = ${m[1]};`}
+  if(NM.piston&&NM.piston!=='wedge'&&l.startsWith(NM.piston+'.set_value('))l='wedge'+l.slice(NM.piston.length);
+  return l}
+const MODES=[['fwd','Drive forward','F'],['back','Drive backward','B'],['grab','Grab pin (back)','G'],['score','Score on goal','C'],['turn','Turn to face','T'],['start','Set start','S'],['edit','Edit field','E']];
+const ADDS=[['turn','Turn to heading'],['grab','Grab nearest pin'],['score','Score on nearest goal'],['height','Height'],['claw:close','Claw close'],['claw:open','Claw open'],['roll:on','Rollers on'],['roll:off','Rollers off'],['roll:rev','Rollers reverse'],['wedge','Wedge'],['wait','Wait until done'],['delay','Delay'],['reset','Distance reset'],['coast','Lift coast'],['raw','Raw code']];
+
+let S, hist=[], future=[], sel=-1, mode='fwd', codeMirror=false;
+
+function blank(kind='match'){return {kind,name:kind==='skills'?'runSkills':'runAuto',start:{x:0,y:-58,h:0},steps:[],spots:DEF_SPOTS.map(s=>({...s}))}}
+
+/* ---------- parse ---------- */
+function parse(code){
+  const out={name:'runAuto',start:{x:0,y:0,h:0},steps:[]};
+  const lines=code.replace(/\/\*[\s\S]*?\*\//g,m=>m.replace(/[^\n]/g,'')).split('\n');
+  let si=0,nb=0;const mark=i=>{for(;nb<out.steps.length;nb++)out.steps[nb].src=[si,i]};
+  for(let i=0;i<lines.length;mark(i),i++){
+    si=i;const orig=lines[i].trim();let l=canon(orig); if(!l||l==='}'||l==='{')continue;
+    let m;
+    if(m=l.match(/^void\s+(\w+)\s*\(/)){out.name=m[1];continue}
+    if(/^(while|for|if|do)\b/.test(l)&&l.includes('{')){
+      let block=[lines[i].replace(/^\s{2}/,'')],d=(l.match(/{/g)||[]).length-(l.match(/}/g)||[]).length;
+      while(d>0&&++i<lines.length){block.push(lines[i].replace(/^\s{2}/,''));d+=(lines[i].match(/{/g)||[]).length-(lines[i].match(/}/g)||[]).length}
+      const ind=Math.min(...block.filter(b=>b.trim()).map(b=>b.match(/^\s*/)[0].length));
+      out.steps.push({t:'raw',code:block.map(b=>b.slice(ind)).join('\n')});continue}
+    if(/^toggle2\.move/.test(l)||/^lift2\.set_brake_mode\(.*COAST/.test(l)){const ls=out.steps[out.steps.length-1];if(ls&&ls.src)ls.src[1]=i;continue}
+    if(/(left|right)_motors\.set_brake_mode/.test(l))continue;
+    if(m=l.match(/setPose\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)/)){out.start={x:+m[1],y:+m[2],h:+m[3]};continue}
+    if(m=l.match(/^chassis\.moveToPoint\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*(\d+)\s*(?:,\s*\{([^}]*)\})?\s*\);/)){
+      const s={t:'move',x:+m[1],y:+m[2],fwd:true,to:+m[3],max:'',min:'',early:''};
+      for(const o of (m[4]||'').matchAll(/\.(\w+)\s*=\s*([\w.-]+)/g)){
+        if(o[1]==='forwards')s.fwd=o[2]!=='false';else if(o[1]==='maxSpeed')s.max=+o[2];else if(o[1]==='minSpeed')s.min=+o[2];else if(o[1]==='earlyExitRange')s.early=+o[2]}
+      out.steps.push(s);continue}
+    if(m=l.match(/^chassis\.turnToHeading\(\s*([-\d.]+)\s*,\s*(\d+)\s*\);/)){out.steps.push({t:'turn',h:+m[1],to:+m[2]});continue}
+    if(/^chassis\.waitUntilDone\(\);/.test(l)){out.steps.push({t:'wait'});continue}
+    if(m=l.match(/^Height\s*=\s*(\d+)\s*;/)){out.steps.push({t:'height',v:+m[1]});continue}
+    if(m=l.match(/^claw\.move\((-?\d+)\);/)){out.steps.push({t:'claw',v:+m[1]>0?'close':+m[1]<0?'open':'stop'});continue}
+    if(m=l.match(/^toggle1\.move\((-?\d+)\);/)){out.steps.push({t:'roll',v:+m[1]<0?'on':+m[1]>0?'rev':'off'});continue}
+    if(m=l.match(/^wedge\.set_value\((\w+)\);/)){out.steps.push({t:'wedge',v:m[1]==='true'||m[1]==='1'});continue}
+    if(m=l.match(/^pros::delay\((\d+)\);/)){out.steps.push({t:'delay',ms:+m[1]});continue}
+    if(m=l.match(/^distanceReset\(\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*,\s*(-?\d+)\s*\);/)){
+      const b=v=>v==='true';out.steps.push({t:'reset',right:b(m[1]),front:b(m[2]),side:b(m[3]),fr:b(m[4]),start:+m[5]});continue}
+    if(/^lift1\.set_brake_mode\(.*COAST/.test(l)){out.steps.push({t:'coast'});continue}
+    out.steps.push({t:'raw',code:orig});
+  }
+  // collapse "back up + open claw + wait for claw_distance + close claw" into one Grab pin step
+  for(let i=0;i<out.steps.length;i++){const w=out.steps[i];
+    if(w.t!=='raw'||!new RegExp(RQ(NM.sensor)+'\\.get').test(w.code)||!/while/.test(w.code))continue;
+    let j=i-1,open=-1,tm=-1,mv=-1;
+    for(;j>=0&&j>=i-4;j--){const s=out.steps[j];if(s.t==='claw'&&s.v==='open'&&open<0)open=j;else if(s.t==='raw'&&/^\s*(int\s+)?time\s*=\s*0;\s*$/.test(s.code)&&tm<0)tm=j;else if(s.t==='move'&&!s.fwd){mv=j;break}else break}
+    const nx=out.steps[i+1];if(mv<0||open<0||!nx||nx.t!=='claw'||nx.v!=='close')continue;
+    const lim=+(w.code.match(/time\s*<\s*(\d+)/)||[])[1]||1000,mm=+(w.code.match(new RegExp(RQ(NM.sensor)+'\\.get\\(\\)\\s*<\\s*(\\d+)'))||[])[1]||150,m=out.steps[mv];
+    out.steps.splice(mv,i+2-mv,{t:'grab',x:m.x,y:m.y,to:m.to,limit:lim,mm,src:[m.src?.[0]??0,nx.src?.[1]??0]});i=mv}
+  return out;
+}
+
+/* ---------- poses + timeouts ---------- */
+function poses(st){
+  let p={...st.start};const res=[];
+  for(const s of st.steps){
+    let auto='';
+    if(s.t==='move'||s.t==='grab'){
+      const dx=s.x-p.x,dy=s.y-p.y,d=Math.hypot(dx,dy);
+      let h=d>0.01?Math.atan2(dx,dy)/R:p.h; const fwd=s.t==='move'?s.fwd:false; if(!fwd&&d>0.01)h=norm(h+180);
+      const turn=Math.abs(norm(h-p.h));
+      auto=Math.max(300,Math.round((d*24+turn*1.2+250)/50)*50);
+      if(s.t==='move'&&s.max)auto=Math.round(auto*127/Math.max(s.max,30)/50)*50;
+      p={x:s.x,y:s.y,h,from:{...p},fwd};
+    }else if(s.t==='turn'){
+      auto=Math.max(250,Math.round((Math.abs(norm(s.h-p.h))*3.2+200)/50)*50);
+      p={x:p.x,y:p.y,h:s.h};
+    }else p={x:p.x,y:p.y,h:p.h};
+    res.push({...p,auto});
+  }
+  return res;
+}
+
+/* ---------- code gen ---------- */
+function gen(st,mirror,withMap){
+  const X=x=>mirror?-x:x, H=h=>mirror?norm(-h):h, P=poses(st);
+  const name=mirror?st.name+'_mirror':st.name, L=[],LI=[];
+  let timeDecl=false;
+  if(mirror)L.push('  // MIRROR of '+st.name+': x flipped, headings flipped.','  // Steps marked NO MATCHLOADER are commented out. Adjust them for this side.');
+  L.push(`  ${NM.left}.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);`,`  ${NM.right}.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);`,
+    `  ${NM.chassis}.setPose(${num(X(st.start.x))}, ${num(st.start.y)}, ${num(H(st.start.h))});`);
+  while(LI.length<L.length)LI.push(-1);
+  st.steps.forEach((s,i)=>{
+    const to=s.to||P[i].auto, out=[];
+    if(s.t==='raw'&&/\bint\s+time\b/.test(s.code))timeDecl=true;
+    switch(s.t){
+      case 'move':{const o=[];if(!s.fwd)o.push('.forwards = false');if(s.max!==''&&s.max!=null)o.push('.maxSpeed = '+s.max);if(s.min!==''&&s.min!=null)o.push('.minSpeed = '+s.min);if(s.early!==''&&s.early!=null)o.push('.earlyExitRange = '+s.early);
+        out.push(`${NM.chassis}.moveToPoint(${num(X(s.x))}, ${num(s.y)}, ${to}${o.length?', {'+o.join(', ')+'}':''});`);break}
+      case 'grab':{out.push(`${NM.chassis}.moveToPoint(${num(X(s.x))}, ${num(s.y)}, ${to}, {.forwards = false, .minSpeed = 80, .earlyExitRange = 1});`,
+        (timeDecl?'time = 0;':'int time = 0;'),`${NM.claw}.move(${-NM.clawClose});`,`while (time < ${s.limit||1000}) {`,`  if (${NM.sensor}.get() < ${s.mm||150}) {`,`    ${NM.claw}.move(${NM.clawClose});`,`    ${NM.chassis}.cancelMotion();`,'    pros::delay(50);','    break;','  }','  pros::delay(10);','  time += 10;','}',`${NM.claw}.move(${NM.clawClose});`);timeDecl=true;break}
+      case 'turn':out.push(`${NM.chassis}.turnToHeading(${num(H(s.h))}, ${to});`);break;
+      case 'wait':out.push(`${NM.chassis}.waitUntilDone();`);break;
+      case 'height':out.push(`${NM.lift||'Height'} = ${s.v};`);break;
+      case 'claw':out.push(`${NM.claw}.move(${s.v==='close'?NM.clawClose:s.v==='open'?-NM.clawClose:0});`);break;
+      case 'roll':{const v=s.v==='on'?NM.rollOn:s.v==='rev'?-NM.rollOn:0;NM.rollers.forEach(r=>out.push(`${r}.move(${v});`));break}
+      case 'wedge':out.push(`${NM.piston}.set_value(${s.v?'true':'false'});`);break;
+      case 'delay':out.push(`pros::delay(${s.ms||0});`);break;
+      case 'reset':{const right=mirror&&s.side?!s.right:s.right, start=mirror&&(s.start==90||s.start==-90||s.start==270)?(s.start==90?-90:90):s.start;
+        out.push(`distanceReset(${right}, ${s.front}, ${s.side}, ${s.fr}, ${start});`);break}
+      case 'coast':NM.liftMotors.forEach(r=>out.push(`${r}.set_brake_mode(pros::E_MOTOR_BRAKE_COAST);`));break;
+      case 'raw':out.push(...String(s.code||'').split('\n'));break;
+    }
+    if(mirror&&s.skip){L.push('  // NO MATCHLOADER - adjust:');out.forEach(o=>L.push('  // '+o))}
+    else out.forEach(o=>L.push('  '+o));
+    while(LI.length<L.length)LI.push(i);
+  });
+  if(withMap)return {lines:[`void ${name}(){`,...L,'}'],map:[-1,...LI.concat(Array(L.length-LI.length).fill(-1)),-1]};
+  return `void ${name}(){\n${L.join('\n')}\n}`;
+}
+
+/* ---------- history ---------- */
+const snap=()=>JSON.stringify({S,F});
+const restore=t=>{const o=JSON.parse(t);S=o.S;F=fixF(o.F);storeF();objSel=-1};
+function commit(prev){hist.push(prev??snap());storeF();if(hist.length>200)hist.shift();future=[];save();}
+function undo(){if(!hist.length)return;future.push(snap());restore(hist.pop());sel=Math.min(sel,S.steps.length-1);renderAll()}
+function redo(){if(!future.length)return;hist.push(snap());restore(future.pop());renderAll()}
+function save(){storeF();window.claude?.hot?.snapshot?.(()=>({S,sel,mode,F}))}
+
+/* ---------- field ---------- */
+const svg=$('f');
+/* ---------- field objects ---------- */
+const TOOLS=[['select','Select / move'],['pin','Pin'],['cupn','Black cup'],['comboru','Red/blue pin on cup, red up'],['combobu','Red/blue pin on cup, blue up'],['combon','Pin on black cup'],['combor','Pin on red cup'],['combob','Pin on blue cup'],['cluster','Pin + cup cluster'],['erase','Erase']];
+function toolObj(t,x,y){
+  if(t==='pin')return {t:'pin',x,y};
+  if(t.startsWith('cup'))return {t:'cup',x,y,c:t.slice(3)};
+  if(t.startsWith('combo'))return {t:'combo',x,y,c:t.slice(5)};
+  if(t.startsWith('goal'))return {t:'goal',x,y,c:t[4],n:t.endsWith('L')?1:0};
+  if(t==='cluster')return {t:'cluster',x,y};
+}
+const NAME=o=>({pin:'Pin',cup:({n:'Black cup',r:'Red cup',b:'Blue cup',ru:'Red/blue cup (red up)',bu:'Red/blue cup (blue up)'})[o.c]||'Cup',combo:o.c==='ru'?'Red/blue pin on cup (red up)':o.c==='bu'?'Red/blue pin on cup (blue up)':'Pin on '+{n:'black',r:'red',b:'blue'}[o.c]+' cup',goal:({n:'Goal',r:'Red goal',b:'Blue goal'}[o.c])+' · '+(o.n?o.n+' pin'+(o.n>1?'s':'')+' scored':'empty'),cluster:'Pin + cup cluster'}[o.t]);
+const HITR={pin:2.1,cup:2.4,combo:2.9,goal:5.2,cluster:6};
+function objSVG(o,i,selI){
+  const hl=i===selI?'<circle r="6" fill="none" stroke="#fff" stroke-width="0.6" stroke-dasharray="1.2 1"/>':'';
+  let b='';
+  if(o.t==='pin')b='<circle r="1.7" fill="#f5d33b" stroke="#15191c" stroke-width="0.5"/>';
+  else if(o.t==='cup'&&(o.c==='ru'||o.c==='bu')){const up=o.c==='ru'?COL.r:COL.b,dn=o.c==='ru'?COL.b:COL.r;b=`<circle r="2.1" fill="${dn}" stroke="#15191c" stroke-width="0.45"/><circle r="1.35" fill="${up}" stroke="#15191c" stroke-width="0.3"/><circle r="0.5" fill="#15191c"/>`}
+  else if(o.t==='cup')b=`<circle r="2" fill="${COL[o.c]}" stroke="${o.c==='n'?'#8a97a0':'#15191c'}" stroke-width="0.45"/><circle r="0.9" fill="none" stroke="#15191c" stroke-width="0.35"/>`;
+  else if(o.t==='combo'&&(o.c==='ru'||o.c==='bu')){const up=o.c==='ru'?COL.r:COL.b,dn=o.c==='ru'?COL.b:COL.r;b=`<circle r="2.6" fill="#15191c" stroke="#8a97a0" stroke-width="0.45"/><circle r="1.8" fill="${dn}" stroke="#15191c" stroke-width="0.3"/><circle r="1.1" fill="${up}" stroke="#15191c" stroke-width="0.3"/>`}
+  else if(o.t==='combo')b=`<circle r="2.5" fill="${COL[o.c]}" stroke="${o.c==='n'?'#8a97a0':'#15191c'}" stroke-width="0.45"/><circle r="1.35" fill="#f5d33b" stroke="#15191c" stroke-width="0.35"/>`;
+  else if(o.t==='goal')b=`<rect x="-4.5" y="-4.5" width="9" height="9" rx="2.2" fill="${COL[o.c]}" stroke="${o.c==='n'?'#8a97a0':'#15191c'}" stroke-width="0.5"/>`+(o.n?`<circle r="2.7" fill="#f5d33b" stroke="#15191c" stroke-width="0.4"/><text x="0" y="0" dominant-baseline="central" font-size="3.3" font-weight="700" text-anchor="middle" fill="#15191c" font-family="Inter,sans-serif">${o.n}</text>`:'<circle r="2.2" fill="#2a3036" stroke="#15191c" stroke-width="0.4"/>');
+  else if(o.t==='cluster'){for(const [a,c] of [[0,'#2aa7e0'],[90,'#2aa7e0'],[180,'#e23b4a'],[270,'#e23b4a']])b+=`<path d="M-1.1 -1.5 L0 -6 L1.1 -1.5z" fill="${c}" transform="rotate(${a})"/>`;
+    b+='<path d="M-1 -1.6 L0 -4 L1 -1.6z M-1 1.6 L0 4 L1 1.6z" fill="#f5d33b" transform="rotate(45)"/><circle r="1.4" fill="#15191c"/>'}
+  return `<g transform="translate(${o.x},${-o.y})"${i!=null?` data-obj="${i}"`:''}><title>${NAME(o)} (${fc(o.x,o.y).x}, ${fc(o.x,o.y).y})</title><circle r="${HITR[o.t]}" fill="transparent"/>${b}${hl}</g>`;
+}
+function defaultField(kind){
+  const F=[];
+  for(const [x,y,c] of GOALS)F.push({t:'goal',x,y,c,n:kind!=='skills'&&c==='n'?1:0});
+  for(const [x,y] of STARS)F.push({t:'cluster',x,y});
+  for(const [x,y] of PINS){F.push({t:'pin',x,y});
+    if(Math.abs(x)===70)for(const d of [-3.5,3.5])F.push({t:'cup',x,y:y+d,c:'n'});
+    if(Math.abs(y)===70)for(const d of [-3.5,3.5])F.push({t:'cup',x:x+d,y,c:'n'});}
+  for(const [x,y,c] of CUPS)F.push({t:'combo',x,y,c:c==='b'?'ru':'bu'});
+  return F;
+}
+const FKEY='vexAutonMaker.field.v1';
+let F=(()=>{try{const o=JSON.parse(localStorage.getItem(FKEY)||'null');if(o&&o.match&&o.skills)return o}catch{}return {match:defaultField('match'),skills:defaultField('skills')}})();
+const fixF=F=>{for(const k of ['match','skills'])for(const o of F[k]||[])if(o.t==='goal'&&o.n==null){o.n=o.l?1:0;delete o.l}
+  if(!F.v3){for(const k of ['match','skills'])for(const o of F[k]||[])if(o.t==='cup'){if(o.c==='b')o.c='ru';else if(o.c==='r')o.c='bu'}F.v3=true}
+  if(!F.v4){for(const k of ['match','skills'])for(const o of F[k]||[])if(o.t==='cup'&&(o.c==='ru'||o.c==='bu'))o.t='combo';F.v4=true}
+  if(!F.v2){for(const o of F.match||[])if(o.t==='goal'&&o.c!=='n'&&o.n===1)o.n=0;F.v2=true}
+  for(const k of ['match','skills']){const L=F[k]||[],old=L.filter(o=>o.t==='goal');
+    F[k]=GOALS.map(([x,y,c])=>{const m=old.find(o=>Math.hypot(o.x-x,o.y-y)<6);return {t:'goal',x,y,c,n:m?m.n||0:(k==='match'&&c==='n'?1:0)}}).concat(L.filter(o=>o.t!=='goal'))}
+  return F};
+fixF(F);
+let tool='select',objSel=-1;
+const storeF=()=>{try{localStorage.setItem(FKEY,JSON.stringify(F))}catch{}};
+function fieldBase(kind){
+  let g='';
+  for(let i=0;i<6;i++)for(let j=0;j<6;j++)g+=`<rect x="${-72+i*24}" y="${-72+j*24}" width="24" height="24" fill="${(i+j)%2?'#2c3741':'#323f4a'}"/>`;
+  for(let k=-48;k<=48;k+=24)g+=`<line x1="${k}" y1="-72" x2="${k}" y2="72" stroke="#4b5a66" stroke-width="${k?0.25:0.6}"/><line x1="-72" y1="${k}" x2="72" y2="${k}" stroke="#4b5a66" stroke-width="${k?0.25:0.6}"/>`;
+  const W='stroke="#f2f2f2" stroke-width="0.6" fill="none"';
+  g+=`<polygon points="0,-24 24,0 0,24 -24,0" ${W}/>`;
+  const dl=(a,b,c,d)=>`<line x1="${a}" y1="${-b}" x2="${c}" y2="${-d}" ${W}/>`;
+  g+=dl(-60.8,59.2,-12.8,11.2)+dl(-59.2,60.8,-11.2,12.8)+dl(11.2,-12.8,59.2,-60.8)+dl(12.8,-11.2,60.8,-59.2)+dl(60,60,12,12)+dl(-60,-60,-12,-12);
+  for(const sx of [-1,1])for(const sy of [-1,1])g+=`<polyline points="${sx*59},${-sy*72} ${sx*59},${-sy*46} ${sx*72},${-sy*46}" stroke="${sx<0?'#e23b4a':'#2aa7e0'}" stroke-width="0.7" fill="none"/>`;
+  for(const sx of [-1,1])for(const sy of [-1,1])g+=`<rect x="${sx*70-2.5}" y="${-sy*62-2.5}" width="5" height="5" rx="1" fill="#15191c" stroke="#8a97a0" stroke-width="0.4"><title>Corner element</title></rect>`;
+  g+=`<rect x="-77.6" y="-30" width="1.6" height="60" rx="0.8" fill="#e23b4a"><title>Red loading station</title></rect>`;
+  if(kind!=='skills')g+=`<rect x="76" y="-30" width="1.6" height="60" rx="0.8" fill="#2aa7e0"><title>Blue loading station</title></rect>`;
+  g+=`<rect x="-72" y="-72" width="144" height="144" fill="none" stroke="#9fb3bf" stroke-width="1"/>`;
+  return g;
+}
+const BASES={match:fieldBase('match'),skills:fieldBase('skills')};
+function drawField(){
+  const P=poses(S),ed=mode==='edit';let g=BASES[S.kind||'match'],pts='',prev={...S.start};
+  g+=togglesSVG();
+  const objs=play&&play.world?play.world.objs.map(o=>objSVG({...o,x:o.bx,y:o.by},null,-1)).join(''):(F[S.kind||'match']||[]).map((o,i)=>objSVG(o,ed?i:null,ed?objSel:-1)).join('');
+  g+=`<g ${ed?'':'pointer-events="none"'}>${objs}</g>`;const fieldG=g;g=ed?'<g opacity="0.35" pointer-events="none">':'';
+  for(const sp of S.spots||[])g+=`<g transform="translate(${sp.x},${-sp.y})"><rect x="-2" y="-2" width="4" height="4" transform="rotate(45)" fill="none" stroke="#ffd36b" stroke-width="0.6"/><text y="-3.6" font-size="2.6" fill="#ffd36b" text-anchor="middle">${esc(sp.n)}</text></g>`;
+  if(play){const pts2=[];for(let T=0;T<play.T;T+=0.04){const q=poseAt(play.run,T);pts2.push(`${q.x},${-q.y}`)}pts2.push(`${play.pose.x},${-play.pose.y}`);
+    g+=`<polyline points="${pts2.join(' ')}" fill="none" stroke="#ff2e7e" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`}
+  if(VMODE==='plan')S.steps.forEach((s,i)=>{
+    const p=P[i];
+    if(s.t==='move'||s.t==='grab'){
+      const back=s.t==='grab'||!s.fwd;
+      g+=`<line x1="${prev.x}" y1="${-prev.y}" x2="${s.x}" y2="${-s.y}" stroke="${back?'#5fd0ff':'#ff2e7e'}" stroke-width="${i===sel?1.3:0.8}" stroke-dasharray="${back?'2.2 1.4':''}" stroke-linecap="round"/>`;
+      pts+=`<g data-drag="${i}" style="cursor:grab"><title>Step ${i+1}: (${num(s.x)}, ${num(s.y)})</title><circle cx="${s.x}" cy="${-s.y}" r="${i===sel?3:2.4}" fill="${s.t==='grab'?'#ffd36b':back?'#5fd0ff':'#ff2e7e'}" stroke="${i===sel?'#fff':'#06222e'}" stroke-width="0.6" data-drag="${i}"/><text x="${s.x}" y="${-s.y}" dominant-baseline="central" font-size="2.6" font-weight="700" text-anchor="middle" fill="#06222e" pointer-events="none">${i+1}</text></g>`;
+    }else if(s.t==='turn'){
+      const a=s.h*R;pts+=`<g data-sel="${i}" style="cursor:pointer"><line x1="${p.x}" y1="${-p.y}" x2="${p.x+Math.sin(a)*7}" y2="${-p.y-Math.cos(a)*7}" stroke="#fff" stroke-width="${i===sel?0.9:0.5}" marker-end="url(#ar)"/></g>`;
+    }
+    prev={x:p.x,y:p.y};
+  });
+  const rp=sel>=0&&P[sel]?P[sel]:S.start;
+  const hl2=RBT.L/2,hw2=RBT.W/2,cs=CS();
+  const robot=(p,op)=>`<g transform="translate(${p.x},${-p.y}) rotate(${p.h})" opacity="${op}"><rect x="${-hw2}" y="${-hl2}" width="${RBT.W}" height="${RBT.L}" rx="1.5" fill="#dff1f7" fill-opacity="0.18" stroke="#dff1f7" stroke-width="0.6"/><path d="${FRONTB?`M-4 ${hl2} L0 ${hl2+3.5} L4 ${hl2}`:`M-4 ${-hl2} L0 ${-hl2-3.5} L4 ${-hl2}`}" fill="#dff1f7"/>${VMODE==='plan'?`<circle cx="0" cy="${-cs*RBT.pick}" r="1.3" fill="none" stroke="#f5d33b" stroke-width="0.5"/><circle cx="0" cy="${-cs*RBT.score}" r="1.9" fill="none" stroke="#ee92ed" stroke-width="0.5" stroke-dasharray="0.8 0.5"/>`:''}</g>`;
+  g+=`<defs><marker id="ar" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#fff"/></marker></defs>`;
+  if(play){g+=robot(S.start,0.25)+robot(play.pose,1);const hw=play.world&&play.world.held;if(hw){const q=sidePt(play.pose,hw.how==='intake'?-CS()*(RBT.L/2-2):CS()*(RBT.L/2-2));g+=`<circle cx="${q.x}" cy="${-q.y}" r="2" fill="#f5d33b" stroke="#15191c" stroke-width="0.6"/>`}
+    // goal counts under the robot, drawn on top so you can see them change
+    for(const o of (play.world?play.world.objs:[]))if(o.t==='goal'&&Math.hypot(o.x-play.pose.x,o.y-play.pose.y)<Math.max(RBT.L,RBT.W)*0.75)pts+=`<circle cx="${o.x}" cy="${-o.y}" r="3.2" fill="#ee92ed" stroke="#15191c" stroke-width="0.6"/><text x="${o.x}" y="${-o.y}" font-size="4" font-weight="700" fill="#15191c" text-anchor="middle" dominant-baseline="central">${o.n||0}</text>`}else{g+=robot(S.start,sel>=0&&VMODE==='plan'?0.35:1);
+  if(sel>=0&&P[sel]&&VMODE==='plan')g+=robot(rp,1);}
+  g+=`<circle cx="${S.start.x}" cy="${-S.start.y}" r="1.4" fill="#7dffb2"/>`;
+  svg.innerHTML=`<g id="cam" transform="rotate(${CAM})"><g id="rot">${fieldG}</g><g id="rt" transform="matrix(0 -1 -1 0 0 0)">`+(ed?g+pts.replace(/data-(drag|sel)=/g,'data-x=')+'</g>':g+pts)+'</g></g>';
+  svg.querySelectorAll('#rt text').forEach(t=>{const x=t.getAttribute('x')||0,y=t.getAttribute('y')||0;t.setAttribute('transform',`translate(${x} ${y}) matrix(0 -1 -1 0 0 0) rotate(${-CAM}) translate(${-x} ${-y})`)});
+  if(CAM)svg.querySelectorAll('#rot text').forEach(t=>{const x=t.getAttribute('x')||0,y=t.getAttribute('y')||0;t.setAttribute('transform',`translate(${x} ${y}) rotate(${-CAM}) translate(${-x} ${-y})`)});
+  svg.insertAdjacentHTML('beforeend',axisLabels());
+}
+const fv=(x0,y)=>{const x=MIR?-x0:x0,a=VIEW*R,c=Math.cos(a),sn=Math.sin(a),r=v=>Math.round(v*100)/100;return {x:r(x*c+y*sn),y:r(-x*sn+y*c)}};
+let VIEW=(()=>{try{const v=localStorage.getItem('vexAutonMaker.view2');return v==null?0:+v}catch{return 0}})();
+let FRONTB=(()=>{try{return localStorage.getItem('vexAutonMaker.frontBack')==='1'}catch{return false}})();
+let AX=(()=>{try{const v=JSON.parse(localStorage.getItem('vexAutonMaker.axes')||'null');if(v&&Math.abs(v.sx)===1&&Math.abs(v.sy)===1)return v}catch{}return {sx:1,sy:1}})();
+const fc=(x,y)=>{const v=fv(x,y);return {x:v.y||0,y:v.x||0}};
+let MIR=(()=>{try{const v=localStorage.getItem('vexAutonMaker.mirror');return v==null?true:v==='1'}catch{return true}})();
+function codeAt(u,v){const a=-CAM*R,X=u*Math.cos(a)-v*Math.sin(a),Yd=u*Math.sin(a)+v*Math.cos(a);return {x:Math.round(-Yd)||0,y:Math.round(X)||0}}
+function axisLabels(){let t='';const bx=codeAt(1,0),lx=codeAt(0,-1),bl=Math.abs(bx.x)?'x':'y',ll=Math.abs(lx.x)?'x':'y';
+  for(let k=-72;k<=72;k+=24){const b=codeAt(k,0),l=codeAt(0,k);t+=`<text x="${k}" y="76.6" font-size="3" fill="#9fb3bf" text-anchor="middle">${b[bl]}</text><text x="-73.6" y="${k+1}" font-size="3" fill="#9fb3bf" text-anchor="end">${l[ll]}</text>`}
+  return t+`<text x="76.5" y="76.6" font-size="3" fill="#ff8fb8" font-weight="700">${bl}</text><text x="-73.6" y="-74.5" font-size="3" fill="#ff8fb8" font-weight="700" text-anchor="end">${ll}</text>`}
+function arrowVec(k){const sc={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[k];if(!sc)return null;
+  const a=-(VIEW+CAM)*R,x=sc[0]*Math.cos(a)-sc[1]*Math.sin(a),yd=sc[0]*Math.sin(a)+sc[1]*Math.cos(a);return [Math.round(MIR?-x:x),Math.round(-yd)]}
+function syncView(){VIEW=0;MIR=false}
+let CAM=(()=>{try{return +(localStorage.getItem('vexAutonMaker.cam')||0)}catch{return 0}})();
+const rot=d=>{CAM=((CAM+d)%360+360)%360;if(CAM>180)CAM-=360;try{localStorage.setItem('vexAutonMaker.cam',CAM)}catch{}drawField();renderToggles()};
+$('flipF').onclick=()=>{if(play)stopPlay();commit();S.fmir=!MIR;syncView();drawField();renderToggles();save()};
+const AXO=[[1,1],[-1,1],[-1,-1],[1,-1]];
+function axPreview(sx,sy){const ar=(x1,y1,x2,y2,c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="3" marker-end="url(#am${c==='#ff2e7e'?'p':'b'})"/>`;
+  return `<svg viewBox="-50 -50 100 100"><defs><marker id="amp" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#ff2e7e"/></marker><marker id="amb" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L6 3L0 6z" fill="#5fd0ff"/></marker></defs>
+  <line x1="-42" y1="0" x2="42" y2="0" stroke="#4b5a66"/><line x1="0" y1="-42" x2="0" y2="42" stroke="#4b5a66"/>${ar(0,0,36*sx,0,'#ff2e7e')}${ar(0,0,0,-36*sy,'#5fd0ff')}
+  <text x="${40*sx}" y="${-6}" fill="#ff8fb8" font-size="11" font-weight="700" text-anchor="middle">+x</text><text x="10" y="${-40*sy+(sy>0?4:4)}" fill="#8fdcff" font-size="11" font-weight="700">+y</text>
+  <text x="25" y="-22" fill="#dff1f7" font-size="10" text-anchor="middle">${sx>0?'+':'−'}/${sy>0?'+':'−'}</text></svg>`}
+function renderAx(){$('axOpts').innerHTML=AXO.map(([sx,sy])=>`<button data-ax="${sx},${sy}" class="${AX.sx===sx&&AX.sy===sy?'on':''}">${axPreview(sx,sy)}${sx>0?'+':'−'} / ${sy>0?'+':'−'}<span>x ${sx>0?'right':'left'}, y ${sy>0?'up':'down'}</span></button>`).join('')}
+$('axBtn').onclick=()=>{renderAx();$('axModal').hidden=false;$('axOpts').querySelector('.on')?.focus()};
+$('axClose').onclick=()=>{$('axModal').hidden=true;$('axBtn').focus()};
+$('axModal').addEventListener('click',e=>{if(e.target.id==='axModal')$('axClose').click()});
+$('axModal').addEventListener('keydown',e=>{if(e.key==='Escape')$('axClose').click()});
+$('axOpts').addEventListener('click',e=>{const b=e.target.closest('[data-ax]');if(!b)return;const [sx,sy]=b.dataset.ax.split(',').map(Number);AX={sx,sy};
+  try{localStorage.setItem('vexAutonMaker.axes',JSON.stringify(AX))}catch{}if(play)stopPlay();renderAx();drawField();renderCode()});
+function renderFront(){$('frontBtn').classList.toggle('on',FRONTB);$('frontBtn').title=FRONTB?'Front is drawn on the back (heading +180°). Click to switch back.':'Switch which side of the robot is drawn as the front'}
+$('frontBtn').onclick=()=>{FRONTB=!FRONTB;try{localStorage.setItem('vexAutonMaker.frontBack',FRONTB?'1':'0')}catch{}renderFront();drawField()};
+renderFront();
+let TOOLS_ON=(()=>{try{return localStorage.getItem('vexAutonMaker.tools')!=='0'}catch{return true}})();
+function setTools(on){TOOLS_ON=on;$('app').classList.toggle('notools',!on);$('toolsBtn').setAttribute('aria-pressed',on);try{localStorage.setItem('vexAutonMaker.tools',on?'1':'0')}catch{}}
+$('toolsBtn').onclick=()=>setTools(!TOOLS_ON);setTools(TOOLS_ON);
+let VMODE='plan';
+function setVMode(v){VMODE=v;document.body.classList.toggle('runview',v==='run');document.querySelectorAll('#vmode button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='run'&&mode==='edit')setMode('fwd');if(v==='run')renderRunCode();try{localStorage.setItem('vexAutonMaker.vmode',v)}catch{}drawField()}
+$('vmode').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setVMode(b.dataset.v)});
+$('rotL').onclick=()=>rot(-90);$('rotR').onclick=()=>rot(90);
+function pt(e,fieldFrame){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(((fieldFrame?$('rot'):$('rt'))||svg).getScreenCTM().inverse());const sn=+$('snap').value,c=v=>Math.max(-72,Math.min(72,Math.round(v/sn)*sn));return {x:c(q.x),y:c(-q.y)}}
+let drag=null;
+let odrag=null,erasing=null;
+function ptRaw(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(($('rot')||svg).getScreenCTM().inverse());return {x:q.x,y:-q.y}}
+function eraseAt(e){const L=F[S.kind||'match'],p=ptRaw(e),n=L.length;
+  const hitP=o=>o.t==='goal'?Math.max(Math.abs(o.x-p.x),Math.abs(o.y-p.y))<=HITR.goal-0.7:Math.hypot(o.x-p.x,o.y-p.y)<=HITR[o.t];
+  const hits=L.filter(hitP),gone=new Set(hits.filter(o=>o.t!=='goal'));
+  if(!gone.size){const g=hits.find(o=>o.t==='goal');if(g&&g.n&&!erasing){g.n--;renderField();return true}return false}let grew=gone.size>0;
+  while(grew){grew=false;for(const o of L)if(!gone.has(o)&&o.t!=='goal'&&o.t!=='cluster')for(const g of gone)if(g.t!=='goal'&&g.t!=='cluster'&&Math.hypot(o.x-g.x,o.y-g.y)<=4.2){gone.add(o);grew=true;break}}
+  F[S.kind||'match']=L.filter(o=>!gone.has(o));
+  if(F[S.kind||'match'].length!==n){objSel=-1;renderField();return true}return false}
+function editDown(e){
+  const L=F[S.kind||'match'],hit=e.target.closest('[data-obj]'),p=pt(e,true);
+  if(tool==='erase'){const prev=snap();if(eraseAt(e))commit(prev);erasing={prev:null};svg.setPointerCapture(e.pointerId);return}
+  if(hit){const i=+hit.dataset.obj,o=L[i];
+    if(tool==='pin'&&o.t==='goal'){commit();o.n=Math.max(0,(o.n||0)+(e.shiftKey||e.altKey?-1:1));objSel=i;renderField();return}
+    if(tool==='pin'&&o.t==='cup'){commit();o.t='combo';objSel=i;renderField();return}
+    if(tool==='cupn'&&o.t==='pin'){commit();o.t='combo';o.c='n';objSel=i;renderField();return}
+    objSel=i;if(o.t!=='goal'){odrag={i,prev:snap(),moved:false};svg.setPointerCapture(e.pointerId)}renderField();return}
+  if(tool==='select'||tool==='erase'){objSel=-1;renderField();return}
+  commit();L.push(toolObj(tool,p.x,p.y));objSel=L.length-1;renderField();
+}
+svg.addEventListener('pointerdown',e=>{
+  {const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))ae.blur()}
+  if(VMODE==='run')return;
+  if(mode==='edit'){editDown(e);return}
+  const d=e.target.closest('[data-drag]'),sv=e.target.closest('[data-sel]');
+  if(d){sel=+d.dataset.drag;drag={i:sel,prev:snap(),moved:false};svg.setPointerCapture(e.pointerId);renderAll();return}
+  if(sv){sel=+sv.dataset.sel;renderAll();return}
+  const p=pt(e);
+  if(mode==='start'){commit();S.start.x=p.x;S.start.y=p.y;renderAll();return}
+  const P=poses(S),base=sel>=0&&P[sel]?P[sel]:(P.length?P[P.length-1]:S.start);
+  let step;
+  if(mode==='turn'){if(Math.hypot(p.x-base.x,p.y-base.y)<0.5)return;step={t:'turn',h:Math.round(norm(Math.atan2(p.x-base.x,p.y-base.y)/R+(FRONTB?180:0))),to:''}}
+  else if(mode==='grab'){let pin=null,pd=5;for(const o of (F[S.kind||'match']||[])){if(o.t!=='pin'&&o.t!=='combo')continue;const q=fc(o.x,o.y),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<pd){pd=d;pin=q}}
+    if(pin){const d=Math.max(Math.hypot(base.x-pin.x,base.y-pin.y),0.01),off=Math.min(RBT.pick,d),ux=(base.x-pin.x)/d,uy=(base.y-pin.y)/d;step={t:'grab',x:Math.round((pin.x+ux*off)*2)/2,y:Math.round((pin.y+uy*off)*2)/2,to:'',limit:1000,mm:150}}
+    else step={t:'grab',x:p.x,y:p.y,to:'',limit:1000,mm:150}}
+  else if(mode==='score'){const g=nearGoal(p,10);if(!g){$('hover').textContent='Score: click on a goal';return}insertMany(scoreSteps(g,base,sel>=0?sel:S.steps.length-1));return}
+  else step={t:'move',x:p.x,y:p.y,fwd:mode==='fwd',to:'',max:'',min:'',early:''};
+  insert(step);
+});
+svg.addEventListener('pointermove',e=>{
+  const p=pt(e),hp=VMODE==='plan'&&!odrag&&!drag&&e.target.closest('[data-drag],[data-sel]');
+  if(hp){const i=+(hp.dataset.drag??hp.dataset.sel),st=S.steps[i];$('hover').textContent=st.t==='turn'?`Step ${i+1} · turn to ${st.h}°`:`Step ${i+1} · x ${num(st.x)}  y ${num(st.y)}`}
+  else $('hover').textContent=`x ${p.x}  y ${p.y}`;
+  if(erasing&&mode==='edit'){const prev=snap();if(eraseAt(e))commit(prev);return}
+  if(odrag){const p=pt(e,true),o=F[S.kind||'match'][odrag.i];if(o.x!==p.x||o.y!==p.y){o.x=p.x;o.y=p.y;odrag.moved=true;drawField()}return}
+  if(drag){const s=S.steps[drag.i];if(s.x!==p.x||s.y!==p.y){s.x=p.x;s.y=p.y;drag.moved=true;drawField();renderCode();updateCard(drag.i)}}
+});
+svg.addEventListener('pointerup',()=>{if(erasing){erasing=null;return}if(odrag){if(odrag.moved)commit(odrag.prev);odrag=null;renderField();return}if(drag){if(drag.moved)commit(drag.prev);drag=null;renderAll()}});
+svg.addEventListener('pointerleave',()=>{$('hover').textContent='x — y —'});
+
+function insertMany(list){commit();let at=sel>=0?sel+1:S.steps.length;S.steps.splice(at,0,...list);sel=at+list.length-1;renderAll();
+  document.querySelector(`.st[data-i="${sel}"]`)?.scrollIntoView({block:'nearest'})}
+function nearGoal(p,r){let g=null,gd=r;for(const o of (F[S.kind||'match']||[])){if(o.t!=='goal')continue;const q=fc(o.x,o.y),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<gd){gd=d;g={...q,n:o.n||0}}}return g}
+function hAt(upto){let H=0;for(let i=0;i<=upto&&i<S.steps.length;i++)if(S.steps[i].t==='height')H=S.steps[i].v;return H}
+function scoreSteps(g,base,upto){ // drive so the score point (pink ring) lands on the goal, raise the lift if needed, open the claw
+  const d=Math.max(Math.hypot(base.x-g.x,base.y-g.y),0.01),off=RBT.score,ux=(base.x-g.x)/d,uy=(base.y-g.y)/d;
+  const out=[{t:'move',x:Math.round((g.x+ux*off)*2)/2,y:Math.round((g.y+uy*off)*2)/2,fwd:RBT.claw==='front',to:'',max:'',min:'',early:''},{t:'wait'}];
+  const need=pinNeed(g.n),H=hAt(upto);
+  if((HEIGHTS[H]??0)<need){const ks=Object.keys(HEIGHTS).map(Number).filter(k=>HEIGHTS[k]>=need).sort((a,b)=>HEIGHTS[a]-HEIGHTS[b]);if(ks.length)out.push({t:'height',v:ks[0]},{t:'delay',ms:300})}
+  out.push({t:'claw',v:'open'},{t:'delay',ms:200});return out}
+function insert(step){commit();const at=sel>=0?sel+1:S.steps.length;S.steps.splice(at,0,step);sel=at;renderAll();
+  const c=document.querySelector(`.st[data-i="${at}"]`);c?.scrollIntoView({block:'nearest'})}
+
+/* ---------- steps list ---------- */
+const nf=(i,k,v,step,ph='')=>`<input type="number" data-i="${i}" data-k="${k}" value="${v??''}" step="${step}" placeholder="${ph}">`;
+const cb=(i,k,v,lab)=>`<label><input type="checkbox" data-i="${i}" data-k="${k}" ${v?'checked':''}>${lab}</label>`;
+const selF=(i,k,v,opts)=>`<select data-i="${i}" data-k="${k}">${opts.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`;
+function cardBody(s,i,P){
+  const ph=P[i]?.auto||'';
+  switch(s.t){
+    case 'move':return `<b>${s.fwd?'Drive':'Back up'}</b><label>x${nf(i,'x',s.x,0.5)}</label><label>y${nf(i,'y',s.y,0.5)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label>${cb(i,'fwd',s.fwd,'forwards')}<label>max${nf(i,'max',s.max,1)}</label><label>min${nf(i,'min',s.min,1)}</label><label>early${nf(i,'early',s.early,0.5)}</label>`;
+    case 'grab':return `<b>Grab pin</b><label>x${nf(i,'x',s.x,0.5)}</label><label>y${nf(i,'y',s.y,0.5)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label><label>look ms${nf(i,'limit',s.limit,100)}</label><label>trigger mm${nf(i,'mm',s.mm,5)}</label>`;
+    case 'turn':return `<b>Turn</b><label>heading${nf(i,'h',s.h,1)}</label><label>ms${nf(i,'to',s.to,50,ph)}</label>`;
+    case 'wait':return `<b>Wait until done</b>`;
+    case 'height':return `<b>Height</b>${selF(i,'v',s.v,Object.keys(HEIGHTS).map(k=>[k,`${k} (${HEIGHTS[k]} ticks)`]))}`;
+    case 'claw':return `<b>Claw</b>${selF(i,'v',s.v,[['close','close (127)'],['open','open (-127)'],['stop','stop (0)']])}`;
+    case 'roll':return `<b>Rollers</b>${selF(i,'v',s.v,[['on','on (-127)'],['rev','reverse (127)'],['off','off (0)']])}`;
+    case 'wedge':return `<b>Wedge</b>${selF(i,'v',s.v,[['true','down (true)'],['false','up (false)']])}`;
+    case 'delay':return `<b>Delay</b><label>ms${nf(i,'ms',s.ms,50)}</label>`;
+    case 'reset':return `<b>Distance reset</b>${cb(i,'right',s.right,'right side')}${cb(i,'front',s.front,'front')}${cb(i,'side',s.side,'reset side')}${cb(i,'fr',s.fr,'reset front')}<label>start${selF(i,'start',s.start,[[0,'0'],[90,'90'],[180,'180'],[270,'270'],[-90,'-90']])}</label>`;
+    case 'coast':return `<b>Lift coast</b>`;
+    case 'raw':return `<b>Raw code</b><textarea class="code" data-i="${i}" data-k="code">${esc(s.code||'')}</textarea>`;
+  }
+}
+function card(s,i,P){return `<div class="st${i===sel?' sel':''}${s.skip?' skip':''}" data-i="${i}"><div class="n" data-pick="${i}" title="Select">${i+1}</div><div class="body">${cardBody(s,i,P)}${cb(i,'skip',s.skip,'matchload (skip in mirror)')}</div><div class="ctl"><button data-act="up" data-i="${i}" aria-label="Move up">↑</button><button data-act="down" data-i="${i}" aria-label="Move down">↓</button><button data-act="dup" data-i="${i}" aria-label="Duplicate">⧉</button><button data-act="del" data-i="${i}" aria-label="Delete">✕</button></div></div>`}
+function renderSteps(){const P=poses(S);$('steps').innerHTML=S.steps.length?S.steps.map((s,i)=>card(s,i,P)).join(''):'<p class="note">No steps yet. Click the field or use the buttons above.</p>'}
+function updateCard(i){const P=poses(S),el=document.querySelector(`.st[data-i="${i}"] .body`);if(!el)return;['x','y'].forEach(k=>{const inp=el.querySelector(`[data-k="${k}"]`);if(inp)inp.value=S.steps[i][k]});document.querySelectorAll('#steps [data-k="to"]').forEach(inp=>{inp.placeholder=P[+inp.dataset.i]?.auto||''})}
+
+let pre=null;
+$('steps').addEventListener('focusin',e=>{if(e.target.dataset.k)pre=snap()});
+$('steps').addEventListener('input',e=>{
+  const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!k)return;const s=S.steps[i];
+  if(t.type==='checkbox')s[k]=t.checked;
+  else if(t.type==='number')s[k]=t.value===''?'':+t.value;
+  else if(k==='v'&&s.t==='height')s.v=+t.value;
+  else if(k==='v'&&s.t==='wedge')s.v=t.value==='true';
+  else if(k==='start')s.start=+t.value;
+  else s[k]=t.value;
+  if(t.type==='checkbox'||t.tagName==='SELECT'){commit(pre);pre=snap();if(k==='fwd'||k==='skip'){renderSteps()}}
+  drawField();renderCode();
+});
+$('steps').addEventListener('change',e=>{if(pre&&e.target.tagName!=='SELECT'&&e.target.type!=='checkbox'&&pre!==snap()){commit(pre);pre=snap();renderSteps()}});
+$('steps').addEventListener('click',e=>{
+  const pk=e.target.closest('[data-pick]');if(pk){sel=+pk.dataset.pick===sel?-1:+pk.dataset.pick;renderAll();return}
+  const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.i;commit();
+  if(b.dataset.act==='del'){S.steps.splice(i,1);sel=Math.min(sel,S.steps.length-1)}
+  if(b.dataset.act==='dup'){S.steps.splice(i+1,0,JSON.parse(JSON.stringify(S.steps[i])));sel=i+1}
+  if(b.dataset.act==='up'&&i>0){[S.steps[i-1],S.steps[i]]=[S.steps[i],S.steps[i-1]];sel=i-1}
+  if(b.dataset.act==='down'&&i<S.steps.length-1){[S.steps[i+1],S.steps[i]]=[S.steps[i],S.steps[i+1]];sel=i+1}
+  renderAll();
+});
+$('steps').addEventListener('click',e=>{if(e.target.closest('.st')&&!e.target.closest('button,input,select,textarea,[data-pick]')){const i=+e.target.closest('.st').dataset.i;if(i!==sel){sel=i;renderAll()}}});
+
+
+$('adds').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const [t,v]=b.dataset.add.split(':');
+  const tp=(()=>{const P=poses(S);return (sel>=0&&P[sel])||P[P.length-1]||S.start})();
+  const gb=(()=>{let best=null,bd=1e9;for(const o of (F[S.kind||'match']||[])){if(o.t!=='pin'&&o.t!=='combo')continue;const q=fc(o.x,o.y),d=Math.hypot(q.x-tp.x,q.y-tp.y);if(d<bd){bd=d;best=q}}
+    if(!best){const a=tp.h*R;return {t:'grab',x:Math.round(tp.x-Math.sin(a)*12),y:Math.round(tp.y-Math.cos(a)*12),to:'',limit:1000,mm:150}}
+    const d=Math.max(bd,0.01),off=Math.min(RBT.pick,d),ux=(tp.x-best.x)/d,uy=(tp.y-best.y)/d;return {t:'grab',x:Math.round((best.x+ux*off)*2)/2,y:Math.round((best.y+uy*off)*2)/2,to:'',limit:1000,mm:150}})();
+  if(t==='score'){const g=nearGoal(tp,1e9);if(g)insertMany(scoreSteps(g,tp,sel>=0?sel:S.steps.length-1));return}
+  const st={grab:gb,turn:{t,h:Math.round(norm(tp.h+90)),to:''},height:{t,v:0},claw:{t,v},roll:{t,v},wedge:{t,v:true},wait:{t},delay:{t,ms:200},reset:{t,right:true,front:false,side:true,fr:false,start:0},coast:{t},raw:{t,code:'// your code'}}[t];insert(st)});
+
+/* ---------- modes ---------- */
+const MICON={fwd:'<path d="M-3.5 3.5L3.5 -3.5" stroke="#ff2e7e" stroke-width="1.4"/><path d="M0.5 -3.5h3v3" fill="none" stroke="#ff2e7e" stroke-width="1.2"/>',
+ back:'<path d="M-3.5 3.5L3.5 -3.5" stroke="#5fd0ff" stroke-width="1.4" stroke-dasharray="1.6 1"/><path d="M-3.5 0.5v3h3" fill="none" stroke="#5fd0ff" stroke-width="1.2"/>',
+ grab:'<circle r="2.6" fill="#ffd36b" stroke="#06222e" stroke-width="0.5"/><path d="M-4 4L-2 2" stroke="#5fd0ff" stroke-width="1"/>',
+score:'<circle r="3.2" fill="none" stroke="#ff2e7e" stroke-width="1.1"/><circle r="1.2" fill="#ffd36b"/>',
+ turn:'<path d="M3 1A3.2 3.2 0 1 1 1 -3" fill="none" stroke="#fff" stroke-width="1.1"/><path d="M-0.5 -4.5L1.6 -3 -0.3 -1.2" fill="none" stroke="#fff" stroke-width="1"/>',
+ start:'<rect x="-3.5" y="-3.5" width="7" height="7" rx="1" fill="none" stroke="#dff1f7" stroke-width="0.8"/><circle r="1.4" fill="#7dffb2"/>'};
+const AICON={turn:MICON.turn,grab:MICON.grab,score:MICON.score,height:'<path d="M0 4V-4M-2.5 -1.5L0 -4 2.5 -1.5" stroke="#fff" stroke-width="1.1" fill="none"/>','claw:close':'<path d="M-3 -3L0 0 3 -3M-3 3L0 0 3 3" stroke="#fff" stroke-width="1" fill="none"/>','claw:open':'<path d="M-3 -1.5L-1 0 -3 1.5M3 -1.5L1 0 3 1.5" stroke="#fff" stroke-width="1" fill="none"/>','roll:on':'<circle r="3" fill="none" stroke="#7dffb2" stroke-width="1.1"/><circle r="0.9" fill="#7dffb2"/>','roll:rev':'<circle r="3" fill="none" stroke="#ff8fb8" stroke-width="1.1"/><path d="M-1.5 0H1.5" stroke="#ff8fb8" stroke-width="1.1"/>','roll:off':'<circle r="3" fill="none" stroke="#8a97a0" stroke-width="1.1"/>',wedge:'<path d="M-4 3H4L-4 -3z" fill="#ffd36b"/>',wait:'<path d="M-3 -3.5H3M-3 3.5H3M-2.5 -3.5L2.5 3.5M2.5 -3.5L-2.5 3.5" stroke="#fff" stroke-width="0.9"/>',delay:'<circle r="3.5" fill="none" stroke="#fff" stroke-width="0.9"/><path d="M0 -2V0L1.6 1" stroke="#fff" stroke-width="0.9" fill="none"/>',reset:'<path d="M-4 -4V4M-1 0H3" stroke="#fff" stroke-width="1"/><path d="M1 -1.8L3 0 1 1.8" fill="none" stroke="#fff" stroke-width="0.9"/>',coast:'<path d="M-4 1Q0 -3 4 1" fill="none" stroke="#fff" stroke-width="1"/>',raw:'<path d="M-1.5 -3L-4 0 -1.5 3M1.5 -3L4 0 1.5 3" fill="none" stroke="#fff" stroke-width="1"/>'};
+const svgI=b=>`<svg viewBox="-6 -6 12 12">${b}</svg>`;
+function renderModes(){$('modes').innerHTML=MODES.filter(m=>m[0]!=='edit').map(([k,l,key])=>`<button data-mode="${k}" class="${mode===k?'on':''}">${svgI(MICON[k])}${l}<kbd>${key}</kbd></button>`).join('');
+  $('routeTools').hidden=mode==='edit';$('fieldTools').hidden=mode!=='edit';
+  $('hint').textContent=mode==='edit'?'Editing the field: the route is faded. Press F to go back to drawing.':'Click the field to add a step. Drag a numbered point to move it. Arrow keys nudge, Delete removes, Ctrl+Z undoes. Origin is the field center, walls at ±72 in, heading 0° points along +x. ⟲ ⟳ turn your view only; the labels show the real coordinates.'}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('adds').innerHTML=ADDS.map(([k,l])=>`<button data-add="${k}">${svgI(AICON[k])}${l}</button>`).join('');
+
+/* ---------- code ---------- */
+/* ---------- run simulation ---------- */
+let play=null,raf=0;
+function buildRun(){
+  const segs=[],marks=[];let t=0,mEnd=0,pose={...S.start};const P=poses(S);
+  const V=PV(),W=PW(); // in/s, deg/s, from the robot profile
+  S.steps.forEach((s,i)=>{
+    if(s.t==='move'||s.t==='grab'){
+      const start=Math.max(t,mEnd);t=start;marks.push({t:start,i});
+      const fwd=s.t==='move'?s.fwd:false,dx=s.x-pose.x,dy=s.y-pose.y,d=Math.hypot(dx,dy);
+      let h=d>0.01?Math.atan2(dx,dy)/R:pose.h;if(!fwd&&d>0.01)h=norm(h+180);
+      const v=V*(s.t==='move'&&s.max?Math.max(s.max,20)/127:s.t==='grab'?0.85:1),tt=Math.abs(norm(h-pose.h))/W*0.6,dt=d/v+(s.min||s.early?0.03:0.1),need=tt+dt;
+      const lim=(+(s.to||P[i].auto))/1000,dur=Math.min(need,lim),frac=Math.max(0,Math.min(1,(dur-tt)/dt));
+      const to={x:pose.x+dx*frac,y:pose.y+dy*frac,h:dur>=tt?h:pose.h+norm(h-pose.h)*dur/tt};
+      segs.push({t0:start,t1:start+dur,from:{...pose},to,tt,cut:need>lim+0.01,i});pose=to;mEnd=start+dur;
+      if(s.t==='grab')t=mEnd;
+    }else if(s.t==='turn'){
+      const start=Math.max(t,mEnd);t=start;marks.push({t:start,i});
+      const need=Math.abs(norm(s.h-pose.h))/W+0.12,lim=(+(s.to||P[i].auto))/1000,dur=Math.min(need,lim);
+      const to={x:pose.x,y:pose.y,h:pose.h+norm(s.h-pose.h)*Math.min(1,dur/need)};
+      segs.push({t0:start,t1:start+dur,from:{...pose},to,tt:dur,cut:need>lim+0.01,i,turn:true});pose=to;mEnd=start+dur;
+    }else{
+      if(s.t==='wait'||(s.t==='raw'&&/while/.test(s.code)))t=Math.max(t,mEnd);
+      marks.push({t,i});
+      if(s.t==='delay')t+=(+s.ms||0)/1000;
+    }
+  });
+  return {segs,marks,total:Math.max(t,mEnd),end:pose};
+}
+function poseAt(run,T){let p={...S.start};
+  for(const g of run.segs){if(T<g.t0)return p;
+    if(T>=g.t1){p=g.to;continue}
+    const u=(T-g.t0)/(g.t1-g.t0||1),dur=g.t1-g.t0,tt=Math.min(g.tt,dur);const el=T-g.t0;
+    if(g.turn)return {x:g.from.x,y:g.from.y,h:g.from.h+norm(g.to.h-g.from.h)*u};
+    const hu=tt>0?Math.min(1,el/tt):1,h=g.from.h+norm(g.to.h-g.from.h)*hu,du=el<=tt?0:(el-tt)/Math.max(dur-tt,1e-6);
+    return {x:g.from.x+(g.to.x-g.from.x)*du,y:g.from.y+(g.to.y-g.from.y)*du,h}}
+  return p}
+function stateAt(run,T){let step=-1,H=0,claw='open',roll='off';
+  for(const m of run.marks){if(m.t>T+1e-9)break;step=m.i;const s=S.steps[m.i];
+    if(s.t==='height')H=s.v;if(s.t==='claw')claw=s.v==='close'?'closed':s.v==='open'?'open':'stopped';if(s.t==='roll')roll=s.v;if(s.t==='grab'){const g=run.segs.find(x=>x.i===m.i);claw=g&&T>=g.t1-1e-6?'closed':'open'}}
+  return {step,H,claw,roll}}
+/* ---------- pins: pick up and score ---------- */
+const RDEF={L:15,W:15,pick:8,score:8,claw:'back',tol:3};
+let RBT=(()=>{try{const v=JSON.parse(localStorage.getItem('autolotl.robot')||'null');if(v&&v.L)return {...RDEF,...v}}catch{}return {...RDEF}})();
+const CS=()=>RBT.claw==='front'?1:-1;let PICK_R=RBT.tol,GOAL_R=RBT.tol;
+function renderRobotCfg(){$('rTol').value=RBT.tol;$('rL').value=RBT.L;$('rW').value=RBT.W;$('rPick').value=RBT.pick;$('rScore').value=RBT.score;$('rClaw').value=RBT.claw}
+function saveRobot(){PICK_R=GOAL_R=RBT.tol;if(ACTIVE){ACTIVE.robot={...RBT};ACTIVE.updated=Date.now();try{localStorage.setItem(APK,JSON.stringify(ACTIVE))}catch{}clearTimeout(pfSaveT);const A=ACTIVE;pfSaveT=setTimeout(()=>{if(A.local){const o=localProfiles();o[A.id]={...A};storeLocalProfiles(o)}else if(TDB)TDB.doc('profiles/'+A.id).set({team:A.team,name:A.name,updated:A.updated,data:JSON.stringify(A)}).catch(()=>{})},1500)}try{localStorage.setItem('autolotl.robot',JSON.stringify(RBT))}catch{}if(play)setPlay(play.T);else drawField();renderToggles()}
+for(const [id,k] of [['rL','L'],['rW','W'],['rPick','pick'],['rScore','score'],['rTol','tol']])$(id).addEventListener('input',e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=0){RBT[k]=v;saveRobot()}});
+$('rClaw').addEventListener('change',e=>{RBT.claw=e.target.value;saveRobot()});
+$('rReset').onclick=()=>{RBT={...RDEF};renderRobotCfg();saveRobot()};
+renderRobotCfg();
+const pinNeed=n=>600+n*1400; // lift ticks needed to drop onto a goal holding n pins
+function sidePt(p,off){const a=p.h*R;return {x:p.x+Math.sin(a)*off,y:p.y+Math.cos(a)*off}}
+function simWorld(run,T){
+  const objs=JSON.parse(JSON.stringify(F[S.kind||'match']||[])).map(o=>({...o,...fc(o.x,o.y),bx:o.x,by:o.y}));
+  // objs carry code-frame x,y for checks and base bx,by for drawing
+  let held=null,H=0,roll='off';const log=[];
+  const ev=[];for(const m of run.marks)ev.push({t:m.t,i:m.i,k:'step'});for(const g of run.segs)if(S.steps[g.i].t==='grab')ev.push({t:g.t1,i:g.i,k:'grabclose'});
+  ev.sort((a,b)=>a.t-b.t);
+  const near=(pt,r,f)=>{let best=null,bd=r;for(const o of objs){if(!f(o))continue;const d=Math.hypot(o.x-pt.x,o.y-pt.y);if(d<=bd){bd=d;best=o}}return best};
+  const isPin=o=>o.t==='pin'||o.t==='combo';
+  const pick=(pt,how,i)=>{if(held)return;const o=near(pt,PICK_R,isPin);if(o){objs.splice(objs.indexOf(o),1);held={...o,how};log.push({i,msg:`picked up ${o.t==='combo'?'pin + cup':'pin'}`})}};
+  // a goal counts if it's near the score point or anywhere under the robot (plus tolerance)
+  const goalAt=(pt,p)=>{let best=null,bd=1e9;const a=p?p.h*R:0,fx=Math.sin(a),fy=Math.cos(a);
+    for(const o of objs){if(o.t!=='goal')continue;const dp=Math.hypot(o.x-pt.x,o.y-pt.y);let ok=dp<=Math.max(GOAL_R,6);
+      if(!ok&&p){const rx=o.x-p.x,ry=o.y-p.y,al=rx*fx+ry*fy,sd=rx*fy-ry*fx;ok=Math.abs(al)<=RBT.L/2+GOAL_R&&Math.abs(sd)<=RBT.W/2+GOAL_R}
+      if(ok&&dp<bd){bd=dp;best=o}}return best};
+  const release=(pt,i,p)=>{if(!held)return;const g=goalAt(pt,p);
+    if(g){const tk=HEIGHTS[H]??0,low=tk<pinNeed(g.n||0);g.n=(g.n||0)+1;held=null;
+      log.push({i,warn:low,msg:`scored · goal has ${g.n}${low?` (lift may be low: Height ${H})`:''}`});return}
+    const b=fv2base(pt);objs.push({...held,x:pt.x,y:pt.y,bx:b.x,by:b.y});if(!g)log.push({i,msg:'dropped pin on the floor'});held=null};
+  let e=0;const dt=0.05;
+  for(let t=0;;t=Math.min(t+dt,T)){
+    while(e<ev.length&&ev[e].t<=t+1e-9){const E=ev[e++],s=S.steps[E.i],p=poseAt(run,E.t);
+      if(E.k==='grabclose')pick(sidePt(p,CS()*RBT.pick),'claw',E.i);
+      else if(s.t==='height')H=s.v;
+      else if(s.t==='claw'&&s.v==='close')pick(sidePt(p,CS()*RBT.pick),'claw',E.i);
+      else if(s.t==='claw'&&s.v==='open')release(sidePt(p,CS()*RBT.score),E.i,p);
+      else if(s.t==='roll'){roll=s.v;if(roll==='rev')release(sidePt(p,-CS()*RBT.L/2),E.i,p)}}
+    if(roll==='on'&&!held){const p=poseAt(run,t);pick(sidePt(p,-CS()*RBT.L/2),'intake',-1)}
+    if(roll==='rev'&&held){const p=poseAt(run,t);release(sidePt(p,-CS()*RBT.L/2),-1,p)}
+    // auto-score: holding a pin and the score point is on a goal, while stopped or as a step ends
+    if(held){const p=poseAt(run,t),sp=held.how==='intake'?sidePt(p,-CS()*RBT.L/2):sidePt(p,CS()*RBT.score);
+      if(held.t0==null){held.t0=t;held.p0=sp}
+      const q=poseAt(run,Math.max(0,t-dt)),sq=held.how==='intake'?sidePt(q,-CS()*RBT.L/2):sidePt(q,CS()*RBT.score);
+      const still=Math.hypot(sp.x-sq.x,sp.y-sq.y)<0.08,onG=goalAt(sp,p);
+      if(Math.hypot(sp.x-held.p0.x,sp.y-held.p0.y)>1)held.mv=true;
+      held.st=still&&onG?(held.st||0)+dt:0; // time sitting still on a goal
+      if(held.mv&&onG&&(held.st>=0.5||(t>=T&&still)))release(sp,-1,p)}
+    if(t>=T)break}
+  return {objs,held,log};
+}
+function fv2base(p){return {x:p.y,y:p.x}} // code frame -> field frame (field is not rotated or mirrored)
+let RC=null,RCM='gen';
+function renderRunCode(){if(VMODE!=='run')return;const hasRaw=!!S.raw;$('rcTabs').querySelector('[data-rc=raw]').disabled=!hasRaw;if(!hasRaw)RCM='gen';
+  document.querySelectorAll('#rcTabs button').forEach(b=>b.classList.toggle('on',b.dataset.rc===RCM));
+  $('rcNote').textContent=RCM==='raw'?'The code you imported. Steps added or changed after importing are not highlighted here.':'The code this app writes for your route. The current step lights up as the robot runs.';
+  if(RCM==='raw'){const lines=S.raw.split('\n'),map=lines.map(()=>-1);S.steps.forEach((st,i)=>{if(st.src)for(let k=st.src[0];k<=st.src[1]&&k<lines.length;k++)map[k]=i});RC={lines,map}}
+  else RC=gen(S,false,true);$('rcode').innerHTML=RC.lines.map((l,k)=>`<span data-s="${RC.map[k]}">${esc(l)||' '}</span>`).join('');markRunCode()}
+$('rcTabs').addEventListener('click',e=>{const b=e.target.closest('[data-rc]');if(b&&!b.disabled){RCM=b.dataset.rc;renderRunCode()}});
+function markRunCode(){if(VMODE!=='run'||!RC)return;const cur=play?play.step:-2;let first=null;
+  $('rcode').querySelectorAll('span').forEach(sp=>{const i=+sp.dataset.s,on=i===cur&&i>=0;sp.classList.toggle('cur',on);sp.classList.toggle('done',play&&i>=0&&i<cur);if(on&&!first)first=sp});
+  if(first){const box=$('rcode'),top=first.offsetTop-box.offsetTop;if(top<box.scrollTop+20||top>box.scrollTop+box.clientHeight-40)box.scrollTop=top-box.clientHeight/3}}
+function setPlay(T){const run=play.run;play.T=Math.max(0,Math.min(T,run.total));play.pose=poseAt(run,play.T);const st=stateAt(run,play.T);play.step=st.step;
+  const cuts=run.segs.filter(g=>g.cut&&g.t1<=play.T+1e-6).map(g=>g.i+1);
+  $('pTime').textContent=`${play.T.toFixed(1)} / ${run.total.toFixed(1)} s`;$('pScrub').value=Math.round(play.T/(run.total||1)*1000);
+  play.world=simWorld(run,play.T);const lw=play.world.log[play.world.log.length-1];
+  $('pState').innerHTML=`<b>Step ${st.step+1||'–'}</b> · Height ${st.H} · claw ${st.claw} · rollers ${st.roll} · ${play.world.held?'<b>holding pin</b>':'empty'}${lw?` · <span style="color:${lw.warn?'var(--pink)':'inherit'}">${esc(lw.msg)}</span>`:''}${cuts.length?` · <b style="color:var(--pink)">timed out early: step ${cuts.join(', ')}</b>`:''}`;
+  drawField();markRunCode()}
+function startPlay(){const run=buildRun();if(!play||play.T>=play.run.total-1e-3)play={run,T:0};else play.run=run;play.on=true;$('pRun').textContent='❚❚ Pause';
+  let last=performance.now();cancelAnimationFrame(raf);
+  const tick=now=>{if(!play||!play.on)return;const dt=(now-last)/1000;last=now;setPlay(play.T+dt*+$('pSpeed').value);
+    if(play.T>=play.run.total){play.on=false;$('pRun').textContent='▶ Run';return}raf=requestAnimationFrame(tick)};
+  raf=requestAnimationFrame(tick)}
+function pausePlay(){if(play)play.on=false;$('pRun').textContent='▶ Run'}
+function stopPlay(){cancelAnimationFrame(raf);play=null;setTimeout(markRunCode);$('pRun').textContent='▶ Run';$('pTime').textContent='0.0 s';$('pScrub').value=0;$('pState').textContent='';drawField()}
+$('pRun').onclick=()=>play&&play.on?pausePlay():startPlay();
+$('pStop').onclick=stopPlay;
+$('pScrub').addEventListener('input',e=>{if(!play)play={run:buildRun(),T:0};pausePlay();setPlay(+e.target.value/1000*play.run.total)});
+
+/* ---------- toggles ---------- */
+const TOGS=[{n:'Top',x:0,y:72,r:[-14,-75,28,3]},{n:'Bottom',x:0,y:-72,r:[-14,72,28,3]},{n:'Right',x:72,y:0,r:[72,-14,3,28]},{n:'Left',x:-72,y:0,r:[-75,-14,3,28]}];
+const vName=k=>{const a=CAM*R,t0=fv(TOGS[k].x,TOGS[k].y),t={x:t0.x*Math.cos(a)+t0.y*Math.sin(a),y:-t0.x*Math.sin(a)+t0.y*Math.cos(a)};return Math.abs(t.x)<1?(t.y>0?'Top':'Bottom'):(t.x>0?'Right':'Left')};
+const TCOL={y:'#f5d33b',b:'#2aa7e0',r:'#e23b4a'},TNAME={y:'yellow',b:'blue',r:'red'};
+const alliance=()=>S.kind==='skills'?'red':(S.alliance||'red');
+const touching=p=>TOGS.findIndex(t0=>{const t=fc(t0.x,t0.y);return Math.abs(t.x)<1?Math.abs(p.y-t.y)<=RBT.L/2+4&&Math.abs(p.x)<=14+RBT.W/3:Math.abs(p.x-t.x)<=RBT.L/2+4&&Math.abs(p.y)<=14+RBT.W/3});
+function simToggles(upto){
+  const P=poses(S),ac=alliance()==='red'?'r':'b',st=TOGS.map(()=>'y'),log=[];let on=false;
+  const last=upto==null?S.steps.length-1:upto;
+  for(let i=0;i<=last&&i<S.steps.length;i++){const s=S.steps[i];
+    if(s.t==='roll')on=s.v==='on';
+    const k=touching(P[i]);
+    if(on&&k>=0&&st[k]!==ac){st[k]=ac;log.push({i,k,c:ac})}}
+  return {cols:st,log};
+}
+function togglesSVG(){const {cols}=simToggles(play?play.step:(sel>=0?sel:null));
+  return TOGS.map((t,i)=>{const [x,y,w,h]=t.r;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1" fill="${TCOL[cols[i]]}" stroke="#15191c" stroke-width="0.3"><title>${vName(i)} toggle: ${TNAME[cols[i]]}</title></rect>`}).join('')}
+function renderToggles(){const {log}=simToggles(null);
+  $('togLab').textContent=log.length?'Toggles: '+log.map(l=>`${vName(l.k).toLowerCase()} → ${TNAME[l.c]} (step ${l.i+1})`).join(', '):'Toggles: not touched';
+  $('togNote').textContent=`Touching a toggle with rollers on turns it ${alliance()==='red'?'red':'blue'}`}
+const sig=()=>JSON.stringify([S.name,S.start,S.steps]);
+let edTimer=0,edPrev=null;
+function syncEditor(){const ed=$('codeEd'),pre=$('code');
+  if(S.raw&&S.rawSig!==sig()){let keep=false;try{const [n0,,st0]=JSON.parse(S.rawSig);if(JSON.stringify(st0)===JSON.stringify(S.steps)){
+    let t=S.raw.replace(/\w+\.setPose\(\s*[-\d.]+\s*,\s*[-\d.]+\s*,\s*[-\d.]+\s*\)/,`${NM.chassis}.setPose(${num(S.start.x)}, ${num(S.start.y)}, ${num(S.start.h)})`);
+    if(n0!==S.name)t=t.replace(new RegExp('void\\s+'+n0+'\\s*\\('),`void ${S.name}(`);
+    if(/\.setPose\(/.test(t)){S.raw=t;S.rawSig=sig();keep=true}}}catch{}if(!keep)S.raw=null}
+  if(codeMirror){ed.hidden=true;pre.hidden=false;pre.textContent=gen(S,true);return}
+  ed.hidden=false;pre.hidden=true;
+  if(document.activeElement===ed)return;
+  const t=S.raw||gen(S,false);if(ed.value!==t)ed.value=t}
+$('codeEd').addEventListener('focus',()=>{edPrev=snap()});
+$('codeEd').addEventListener('input',e=>{clearTimeout(edTimer);edTimer=setTimeout(()=>{const t=e.target.value,p=parse(t);if(!p.steps.length&&!/setPose/.test(t))return;
+  S.name=p.name;S.start=p.start;S.steps=p.steps;S.raw=t;S.rawSig=sig();sel=-1;if(play)stopPlay();drawField();renderTime();renderHead();if(VMODE==='run')renderRunCode();save()},350)});
+$('codeEd').addEventListener('blur',()=>{if(edPrev&&edPrev!==snap())commit(edPrev);edPrev=null});
+function renderTime(){renderToggles();
+  const P=poses(S);let ms=0;
+  S.steps.forEach((s,i)=>{if(s.t==='move'||s.t==='turn')ms+=+(s.to||P[i].auto);if(s.t==='grab')ms+=+(s.to||P[i].auto);if(s.t==='delay')ms+=+(s.ms||0)});
+  const lim=LIMIT[S.kind||'match'],sec=ms/1000;
+  $('tlab').textContent=`Worst case ≈ ${sec.toFixed(1)} s of ${lim} s`;
+  $('tnote').textContent=sec>lim?`${(sec-lim).toFixed(1)} s over: trim timeouts or steps`:'Adds up every timeout and delay';
+  const f=$('tfill');f.style.width=Math.min(100,sec/lim*100)+'%';f.classList.toggle('over',sec>lim);
+}
+function renderCode(){const sk=S.kind==='skills';$('cMirror').hidden=sk;if(sk&&codeMirror){codeMirror=false;$('cNormal').classList.add('on');$('cMirror').classList.remove('on')}
+  renderTime();syncEditor();renderRunCode();const nSk=S.steps.filter(s=>s.skip).length;
+  $('mnote').textContent=sk?'Skills: one fixed start with the matchloader on the red side, so there is no mirror. Empty ms boxes use an estimated timeout.':codeMirror?(nSk?`${nSk} matchload step${nSk>1?'s':''} commented out. Fill in what the adjacent side does instead.`:'Mirror is a straight flip. Tick "matchload" on steps the adjacent side can’t do.'):'Empty ms boxes use an estimated timeout. Tune them on the field.'}
+$('cNormal').onclick=()=>{codeMirror=false;$('cNormal').classList.add('on');$('cMirror').classList.remove('on');renderCode()};
+$('cMirror').onclick=()=>{codeMirror=true;$('cMirror').classList.add('on');$('cNormal').classList.remove('on');renderCode()};
+$('selAll').onclick=()=>{if(!codeMirror){const ed=$('codeEd');ed.focus();ed.select();return}const r=document.createRange();r.selectNodeContents($('code'));const s=getSelection();s.removeAllRanges();s.addRange(r)};
+$('copy').onclick=async()=>{const b=$('copy');try{await navigator.clipboard.writeText(codeMirror?$('code').textContent:$('codeEd').value);b.textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('code'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected, press Ctrl+C'}setTimeout(()=>b.textContent='Copy code',1800)};
+
+/* ---------- import ---------- */
+$('doImp').onclick=()=>{const t=$('imp').value.trim();if(!t){$('impMsg').textContent='Paste a function first.';return}
+  commit();const p=parse(t);delete S.fview;delete S.fmir;S.raw=t;S.name=p.name;S.kind=/skill/i.test(p.name)?'skills':'match';S.start=p.start;S.steps=p.steps;S.rawSig=sig();sel=-1;renderAll();
+  const raw=p.steps.filter(s=>s.t==='raw').length;$('impMsg').textContent=`Loaded ${p.steps.length} steps${raw?`, ${raw} kept as raw code`:''}.`};
+
+/* ---------- spots ---------- */
+function renderSpots(){$('spots').innerHTML=(S.spots||[]).map((s,i)=>`<div class="spot"><input data-s="${i}" data-k="n" value="${esc(s.n)}" aria-label="Name"><input type="number" step="0.5" data-s="${i}" data-k="x" value="${s.x}" aria-label="x"><input type="number" step="0.5" data-s="${i}" data-k="y" value="${s.y}" aria-label="y"><button data-sdel="${i}" aria-label="Remove">✕</button></div>`).join('')}
+$('spots').addEventListener('input',e=>{const t=e.target,i=t.dataset.s;if(i==null)return;S.spots[i][t.dataset.k]=t.dataset.k==='n'?t.value:+t.value;drawField();save()});
+$('spots').addEventListener('click',e=>{const b=e.target.closest('[data-sdel]');if(b){commit();S.spots.splice(+b.dataset.sdel,1);renderSpots();drawField()}});
+$('addSpot').onclick=()=>{commit();(S.spots||(S.spots=[])).push({n:'New spot',x:0,y:0});renderSpots();drawField()};
+
+/* ---------- saved ---------- */
+const KEY='vexAutonMaker.routes';
+const loadAll=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}};
+const storeAll=o=>{try{localStorage.setItem(KEY,JSON.stringify(o));return true}catch{return false}};
+let locRen=null;
+function renderSaved(){const o=loadAll(),ks=Object.keys(o);$('saved').innerHTML=ks.length?ks.map(k=>locRen===k?`<div class="saved"><input data-lrenin="${esc(k)}" value="${esc(k)}" aria-label="New route name" style="flex:1;font-size:16px"><button class="pri" data-lrenok="${esc(k)}">Save</button><button data-lrenx>Cancel</button></div>`:`<div class="saved"><span>${esc(k)} · ${o[k].kind==='skills'?'Skills':'Match'} · ${o[k].steps.length} steps</span><button data-load="${esc(k)}">Open</button><button data-lren="${esc(k)}">Rename</button><button data-rdel="${esc(k)}" aria-label="Delete">✕</button></div>`).join(''):'<p class="note">Nothing saved yet.</p>';
+  const ri=$('saved').querySelector('[data-lrenin]');if(ri){ri.focus();ri.select()}}
+$('saveR').onclick=()=>{const o=loadAll();o[S.name]=JSON.parse(JSON.stringify(S));if(!storeAll(o))$('saveR').textContent='Storage unavailable';renderSaved()};
+$('newR').onclick=()=>{commit();const sp=S.spots;S=blank(S.kind);S.spots=sp;sel=-1;renderAll()};
+$('saved').addEventListener('click',e=>{const l=e.target.closest('[data-load]'),d=e.target.closest('[data-rdel]'),o=loadAll();
+  if(l&&o[l.dataset.load]){commit();S=dropOld(o[l.dataset.load]);sel=-1;renderAll()}
+  if(d){delete o[d.dataset.rdel];storeAll(o);renderSaved()}});
+
+/* ---------- header ---------- */
+function renderHead(){$('kind').value=S.kind||'match';$('alli').value=alliance();$('alli').disabled=S.kind==='skills';$('fname').value=S.name;$('sx').value=S.start.x;$('sy').value=S.start.y;$('sh').value=S.start.h}
+let hpre=null;
+$('settings').addEventListener('focusin',()=>{hpre=snap()});
+$('settings').addEventListener('input',e=>{const id=e.target.id;
+  if(id==='alli'){S.alliance=e.target.value;drawField();renderCode();return}
+  if(id==='kind'){S.kind=e.target.value;if(S.kind==='skills'&&S.name==='runAuto')S.name='runSkills';if(S.kind==='match'&&S.name==='runSkills')S.name='runAuto';renderAll();return}
+  if(id==='fname')S.name=e.target.value.replace(/[^\w]/g,'')||'runAuto';
+  if(id==='sx')S.start.x=+e.target.value;if(id==='sy')S.start.y=+e.target.value;if(id==='sh')S.start.h=+e.target.value;
+  if(id!=='snap'){drawField();renderCode()}});
+$('settings').addEventListener('change',()=>{if(hpre&&hpre!==snap()){commit(hpre);hpre=snap()}});
+
+/* ---------- tabs ---------- */
+let tab='code';
+function showTab(t){tab=t;document.body.classList.toggle('nofield',!['steps','spots','code'].includes(t));document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x.dataset.tab===(t==='steps'?'code':t)));
+  document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='saved')renderSaved()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;const t=b.dataset.tab;showTab(t);
+  if(t==='spots'&&mode!=='edit')setMode('edit');else if(t!=='spots'&&mode==='edit')setMode('fwd')});
+
+/* ---------- keys ---------- */
+addEventListener('keydown',e=>{
+  if(e.key===' '&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();play&&play.on?pausePlay():startPlay();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();e.shiftKey?redo():undo();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();redo();return}
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key.toLowerCase()==='h'){setTools(!TOOLS_ON);return}
+  const m=MODES.find(x=>x[2].toLowerCase()===e.key.toLowerCase());if(m){setMode(m[0]);return}
+  if(mode==='edit'){const L=F[S.kind||'match'];if(objSel<0||!L[objSel])return;const o=L[objSel];
+    if(o.t==='goal')return;
+    if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();commit();L.splice(objSel,1);objSel=-1;renderField();return}
+    const dd=arrowVec(e.key);
+    if(dd){e.preventDefault();commit();const st=e.shiftKey?0.5:+$('snap').value;o.x=Math.max(-72,Math.min(72,o.x+dd[0]*st));o.y=Math.max(-72,Math.min(72,o.y+dd[1]*st));renderField()}return}
+  if(sel<0)return;const s=S.steps[sel];
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();commit();S.steps.splice(sel,1);sel=Math.min(sel,S.steps.length-1);renderAll();return}
+  if(e.key==='Escape'){sel=-1;renderAll();return}
+  const v0=arrowVec(e.key),d=v0&&[v0[1],v0[0]];
+  if(d&&s&&'x' in s){e.preventDefault();commit();const st=e.shiftKey?0.5:+$('snap').value;s.x=Math.max(-72,Math.min(72,s.x+d[0]*st));s.y=Math.max(-72,Math.min(72,s.y+d[1]*st));drawField();renderCode();updateCard(sel)}
+});
+
+function icon(t){if(t==='select')return '<svg viewBox="-6 -6 12 12"><path d="M-3 -4 L3 1 L0 1.3 L1.6 4.2 L0.6 4.7 L-1 1.8 L-3 3.5z" fill="#fff"/></svg>';
+  if(t==='erase')return '<svg viewBox="-6 -6 12 12"><path d="M-3 -3L3 3M3 -3L-3 3" stroke="#ff2e7e" stroke-width="1.4"/></svg>';
+  const o=toolObj(t,0,0),r=o.t==='goal'||o.t==='cluster'?7:4;return `<svg viewBox="${-r} ${-r} ${2*r} ${2*r}">${objSVG(o,null,-1)}</svg>`}
+function renderPalette(){$('palette').innerHTML=TOOLS.map(([k,l])=>`<button data-tool="${k}" class="${tool===k&&mode==='edit'?'on':''}">${icon(k)}${l}</button>`).join('');
+  const L=F[S.kind||'match']||[];$('fCount').textContent=`${L.length} pieces`;$('edKind').textContent=`Field editor · ${S.kind==='skills'?'Skills':'Match'} layout`}
+function renderKey(){const items=[['pin','Pin'],['cupn','Cup'],['combon','Pin on cup'],['comboru','Red/blue pin, red up'],['combobu','Red/blue pin, blue up'],['goaln','Empty goal'],['goalnL','Goal (number = pins scored)'],['cluster','Pin + cup cluster']];
+  $('key').innerHTML=items.map(([t,l])=>`<span>${icon(t)}${l}</span>`).join('')+'<span><svg viewBox="-6 -6 12 12"><line x1="-5" y1="0" x2="5" y2="0" stroke="#ff2e7e" stroke-width="1.4"/></svg>Forward</span><span><svg viewBox="-6 -6 12 12"><line x1="-5" y1="0" x2="5" y2="0" stroke="#5fd0ff" stroke-width="1.4" stroke-dasharray="2 1.3"/></svg>Backward</span>'}
+function renderGoalCtl(){const o=(F[S.kind||'match']||[])[objSel],g=mode==='edit'&&o&&o.t==='goal';$('goalCtl').hidden=!g;if(g){$('goalName').textContent=`${{n:'Goal',r:'Red goal',b:'Blue goal'}[o.c]} at (${fc(o.x,o.y).x}, ${fc(o.x,o.y).y})`;$('goalN').textContent=o.n||0}}
+$('gPlus').onclick=()=>{const o=F[S.kind||'match'][objSel];if(!o)return;commit();o.n=(o.n||0)+1;renderField()};
+$('gMinus').onclick=()=>{const o=F[S.kind||'match'][objSel];if(!o||!o.n)return;commit();o.n--;renderField()};
+function renderField(){drawField();renderPalette();renderGoalCtl()}
+function setMode(m){mode=m;if(m==='edit'){if(tool==='select'&&!F[S.kind||'match'].length)tool='pin';if(tab!=='spots')showTab('spots')}else{objSel=-1;if(tab==='spots')showTab('code')}renderModes();renderField();save()}
+$('palette').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(!b)return;tool=b.dataset.tool;if(mode!=='edit')setMode('edit');else renderPalette()});
+$('edOn').onclick=()=>setMode(mode==='edit'?'fwd':'edit');
+$('fReset').onclick=()=>{commit();F[S.kind||'match']=defaultField(S.kind||'match');objSel=-1;renderField()};
+$('fClear').onclick=()=>{commit();F[S.kind||'match']=F[S.kind||'match'].filter(o=>o.t==='goal');objSel=-1;renderField()};
+function renderAll(){syncView();if(play&&!play.on)stopPlay();renderKey();renderPalette();renderHead();renderModes();renderSteps();drawField();renderCode();renderSpots();save()}
+
+/* ---------- team library (shared db) ---------- */
+let TDB=null,TROWS=[],tmCanWrite=true,tmDelArm=null;
+const tmId=(t,n)=>(t+'__'+n).replace(/[^A-Za-z0-9_.~:@+-]/g,'-').slice(0,180)||'route';
+/* ---------- team lock: each team's routes and robots are encrypted with a key made from its join code ---------- */
+const KEYS={},CODES={}; // team -> key / code, kept in memory only
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function makeKey(t,code){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('autolotl-key:'+t),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function addKey(t,code,quiet){code=String(code||'').trim().toLowerCase();if(!t||!code||(CODES[t]===code&&KEYS[t]))return;KEYS[t]=await makeKey(t,code);CODES[t]=code;if(!quiet)keysChanged()}
+async function lock(t,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEYS[t],new TextEncoder().encode(JSON.stringify(obj)));return {v:1,iv:b64(iv),ct:b64(ct)}}
+async function unlock(t,e,k){k=k||KEYS[t];if(!k||!e||!e.ct)return null;try{const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(e.iv)},k,ub64(e.ct));return JSON.parse(new TextDecoder().decode(pt))}catch{return null}}
+async function secId(t,name){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('autolotl-id:'+(CODES[t]||'')+':'+name));return String(t).replace(/[^A-Za-z0-9]/g,'-')+'__'+[...new Uint8Array(b)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join('')}
+let RAWR=[],RAWP=[],decR=0,decP=0,migBusy=false;
+function keysChanged(){decodeRoutes();decodeProfiles();updateMine()}
+async function decodeRoutes(){const my=++decR,out=[];for(const r of RAWR){const t=String(r.team||'');
+    if(r.enc){if(!KEYS[t])continue;const o=await unlock(t,r.enc);if(o)out.push({...o,id:r.id,team:t})}else if(tmAllowed(t))out.push(r)}
+  if(my!==decR)return;TROWS=out;renderTeam();if(IS_OWNER)renderAcc();migrateLegacy()}
+async function decodeProfiles(){const my=++decP,out=[];for(const d of RAWP){const t=String(d.team||'');let p=null;
+    if(d.enc){if(!KEYS[t])continue;p=await unlock(t,d.enc)}else if(IS_OWNER||tmAllowed(t)){try{p=JSON.parse(d.data||'{}')}catch{}}
+    if(p)out.push({...p,id:d.id,team:t,name:String(p.name||d.name||''),updated:+p.updated||+d.updated||0})}
+  if(my!==decP)return;DBPROF=out;mergeProfiles();migrateLegacy()}
+async function putRoute(team,name,kind,route,updated){const body={name,kind:kind||'match',updated:updated||Date.now(),route};
+  if(KEYS[team]){const id=await secId(team,name);await TDB.doc('routes/'+id).set({team,enc:await lock(team,body)});return id}
+  const id=tmId(team,name);await TDB.doc('routes/'+id).set({team,...body});return id}
+async function putProfile(p){if(KEYS[p.team]){p.id=await secId(p.team,'robot:'+p.name);await TDB.doc('profiles/'+p.id).set({team:p.team,enc:await lock(p.team,p)})}
+  else{p.id=tmId(p.team,p.name);await TDB.doc('profiles/'+p.id).set({team:p.team,name:p.name,updated:p.updated,data:JSON.stringify(p)})}}
+// anything saved before the lock existed gets locked by the first person who has the key and can save
+async function migrateLegacy(){if(migBusy||!TDB||!tmCanWrite)return;const rs=RAWR.filter(r=>!r.enc&&KEYS[String(r.team||'')]),ps=RAWP.filter(d=>!d.enc&&KEYS[String(d.team||'')]);if(!rs.length&&!ps.length)return;migBusy=true;
+  try{for(const r of rs){const t=String(r.team),id=await secId(t,r.name);if(!RAWR.some(x=>x.id===id))await putRoute(t,r.name,r.kind,r.route,+r.updated);await TDB.doc('routes/'+r.id).delete()}
+    for(const d of ps){let p={};try{p=JSON.parse(d.data||'{}')}catch{}p={...p,team:String(d.team),name:String(p.name||d.name||'robot')};const old=d.id;const id=await secId(p.team,'robot:'+p.name);
+      if(!RAWP.some(x=>x.id===id))await putProfile(p);await TDB.doc('profiles/'+old).delete();if(ACTIVE&&ACTIVE.id===old){ACTIVE.id=id;try{localStorage.setItem(APK,JSON.stringify(ACTIVE))}catch{}}}}
+  catch(e){if(e&&e.code==='invalid_argument')tmCanWrite=false}migBusy=false}
+// owner changes a team's code: unlock with the old key, lock again with the new one
+async function rekeyTeam(t,newCode){const rs=RAWR.filter(r=>r.enc&&r.team===t),ps=RAWP.filter(d=>d.enc&&d.team===t),ro=[],po=[];
+  for(const r of rs){const o=await unlock(t,r.enc);if(o)ro.push([r.id,o])}for(const d of ps){const o=await unlock(t,d.enc);if(o)po.push([d.id,o])}
+  KEYS[t]=await makeKey(t,newCode);CODES[t]=newCode;
+  for(const [id,o] of ro){await putRoute(t,o.name,o.kind,o.route,o.updated);await TDB.doc('routes/'+id).delete()}
+  for(const [id,o] of po){const p={...o,team:t};await putProfile(p);await TDB.doc('profiles/'+id).delete();if(ACTIVE&&ACTIVE.id===id){ACTIVE.id=p.id;try{localStorage.setItem(APK,JSON.stringify(ACTIVE))}catch{}}}
+  keysChanged()}
+try{$('tmName').value=localStorage.getItem('autolotl.team')||''}catch{}
+let tmRen=null;
+function renderTeam(){const ae=document.activeElement;if(tmRen&&ae&&ae.dataset&&ae.dataset.trenin)return;const f=$('tmFilter').value,teams=[...new Set(TROWS.map(r=>String(r.team||'')))].filter(Boolean).filter(tmAllowed).sort();
+  $('tmList').innerHTML=teams.map(t=>`<option value="${esc(t)}">`).join('');
+  $('tmFilter').innerHTML='<option value="">All teams</option>'+teams.map(t=>`<option value="${esc(t)}" ${t===f?'selected':''}>${esc(t)}</option>`).join('');
+  const rows=TROWS.filter(r=>tmAllowed(r.team)&&(!f||r.team===f)).sort((a,b)=>(+b.updated||0)-(+a.updated||0));
+  $('tmRoutes').innerHTML=rows.length?rows.map(r=>tmRen===r.id?`<div class="saved"><input data-trenin="${esc(r.id)}" value="${esc(r.name)}" aria-label="New route name" style="flex:1;font-size:16px"><button class="pri" data-trenok="${esc(r.id)}">Save</button><button data-trenx>Cancel</button></div>`:`<div class="saved"><span><b>${esc(r.team)}</b> · ${esc(r.name)} · ${r.kind==='skills'?'Skills':'Match'} · ${esc(new Date(+r.updated||0).toLocaleString())}</span><button data-topen="${esc(r.id)}">Open</button>${tmCanWrite?`<button data-tren="${esc(r.id)}">Rename</button>`:''}${tmCanWrite?`<button data-tdel="${esc(r.id)}" aria-label="Delete from team library">${tmDelArm===r.id?'Delete?':'✕'}</button>`:''}</div>`).join(''):`<p class="note">${TDB?'No team routes yet. Save one above.':''}</p>`}
+(async()=>{const msg=$('tmMsg'),c=window.claude;
+  if(!c||!c.use){msg.textContent='Team saving is not set up on this copy yet (see firebase-config.js). Routes still save in this browser.';$('tmSave').disabled=true;return}
+  msg.textContent='Connecting to the team library…';
+  let db=null;try{db=await c.use('db')}catch{}
+  if(!db){msg.textContent='Sign in (top right) to see the team library and join your team. Everything else works without signing in.';$('tmSave').disabled=true;$('joinRow').hidden=true;return}
+  TDB=db;const to=setTimeout(()=>{msg.textContent='Can\'t reach the team library yet. What you see may be out of date.'},10000);
+  db.collection('routes').onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(to);if(/Connecting|Can't reach/.test(msg.textContent))msg.textContent=''}
+    RAWR=s.docs.map(d=>({id:d.id,...d.data()}));decodeRoutes()},e=>{clearTimeout(to);msg.textContent='The team library stopped responding. Reload the page to try again.'});
+})();
+$('tmFilter').addEventListener('change',renderTeam);
+const cleanName=v=>String(v||'').trim().replace(/\s+/g,'_').replace(/[^\w]/g,'');
+/* ---------- team access (owner picks who sees which team) ---------- */
+let ACC={members:{},teams:[]},ME=null,IS_OWNER=false,USR=null,accQ=Promise.resolve(),accTimer=0;
+let SEEN=[],SECRET={},secretLoaded=false,accLoaded=false,migrated=false;
+async function hashCode(v){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('autolotl:'+String(v).trim().toLowerCase()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const saveSecret=()=>{accQ=accQ.then(()=>TDB.doc('secret/codes').set({codes:SECRET})).catch(()=>{$('accMsg').textContent='Could not save the codes. Try again.'})};
+async function migrateCodes(){if(migrated||!IS_OWNER||!secretLoaded||!accLoaded)return;migrated=true;
+  const plain=Object.entries(ACC.codes||{}).filter(([t,v])=>!/^[0-9a-f]{64}$/.test(String(v)));if(!plain.length)return;
+  const c={...ACC.codes};for(const [t,v] of plain){SECRET[t]=SECRET[t]||v;c[t]=await hashCode(v)}ACC.codes=c;saveSecret();saveAcc()}
+let JOINED={};try{localStorage.removeItem('autolotl.joined')}catch{}
+const joinedMap=()=>({...JOINED}); // kept in memory only: everyone re-enters their code each time the app opens
+const accOn=()=>Object.keys(ACC.members||{}).length>0||Object.keys(ACC.codes||{}).length>0;
+function myTeams(){if(IS_OWNER||!accOn())return null;return Object.keys(KEYS).filter(t=>(ACC.codes||{})[t])}
+function tmAllowed(t){const mt=myTeams();return mt===null||mt.includes(t)}
+function updateMine(){const mt=myTeams(),el=$('tmMine');if(!mt){el.textContent='';return}
+  $('joinRow').hidden=IS_OWNER||!Object.keys(ACC.codes||{}).length;
+  el.textContent=mt.length?`You can see: ${mt.join(', ')}`:"You haven't joined a team yet. Type your team's join code below, or ask the app owner to add you.";
+  $('tmList').innerHTML=mt.map(t=>`<option value="${esc(t)}">`).join('');if(mt.length&&!mt.includes($('tmName').value.trim()))$('tmName').value=mt[0]}
+const accTeamsAll=()=>[...new Set([...(ACC.teams||[]),...Object.keys(ACC.codes||{}),...TROWS.map(r=>String(r.team||''))].filter(Boolean))].sort();
+function saveAcc(){const body={members:ACC.members,teams:ACC.teams,codes:ACC.codes||{}};accQ=accQ.then(()=>TDB.doc('config/access').set(body)).then(()=>{$('accMsg').textContent='Saved.'}).catch(e=>{$('accMsg').textContent=e&&e.code==='invalid_argument'?'Only the app owner can change team access.':'Could not save team access. Try again.'});renderAcc();renderTeam();updateMine()}
+async function renderAcc(){if(!IS_OWNER)return;const teams=accTeamsAll(),ids=Object.keys(ACC.members||{});
+  $('accCodes').innerHTML=teams.map(t=>`<label class="note" style="margin:0;display:grid;gap:2px">${esc(t)} join code<input data-acccode="${esc(t)}" value="${esc(SECRET[t]||'')}" placeholder="none" style="width:120px;font-size:16px" autocomplete="off"></label>`).join('');
+  const seen=SEEN.filter(id=>!(ACC.members||{})[id]);let sp={};try{if(USR&&seen.length)sp=await USR.profiles(seen)||{}}catch{}
+  $('accSeen').innerHTML=seen.length?seen.map(id=>`<button data-accadd="${esc(id)}">+ ${esc((sp[id]&&sp[id].name)||'Someone')}</button>`).join(''):'<span class="note">Nobody new yet.</span>';
+  $('accTeams').innerHTML=teams.map(t=>`<span>${esc(t)}${(ACC.teams||[]).includes(t)?`<button data-accrmteam="${esc(t)}" aria-label="Remove team ${esc(t)}">✕</button>`:''}</span>`).join('')||'<span class="note" style="border:0;background:none">No teams yet</span>';
+  let ps={};try{if(USR&&ids.length)ps=await USR.profiles(ids)||{}}catch{}
+  const nm=id=>{const p=ps[id]||{};return p.name||p.email||'Someone'},em=id=>{const p=ps[id]||{};return p.name&&p.email?p.email:''};
+  $('accTable').innerHTML=ids.length?`<thead><tr><th>Person</th>${teams.map(t=>`<th>${esc(t)}</th>`).join('')}<th></th></tr></thead><tbody>${ids.map(id=>`<tr><td><b>${esc(nm(id))}</b><br><span class="note">${esc(em(id))}</span></td>${teams.map(t=>`<td><input type="checkbox" aria-label="${esc(nm(id))} sees ${esc(t)}" data-accm="${esc(id)}" data-acct="${esc(t)}" ${(ACC.members[id]||[]).includes(t)?'checked':''}></td>`).join('')}<td><button data-accrm="${esc(id)}" aria-label="Remove ${esc(nm(id))}">✕</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">Nobody added yet, so everyone sees every team. Add people below.</td></tr></tbody>'}
+(async()=>{const c=window.claude;if(!c||!c.use)return;let u=null;try{u=await c.use('user')}catch{}USR=u;
+  if(u){try{IS_OWNER=!!(await u.isOwner())}catch{}try{ME=await u.id()}catch{}}
+  let db=null;try{db=await c.use('db')}catch{}if(!db)return;
+  $('accPanel').hidden=!IS_OWNER;
+  db.doc('config/access').onSnapshot(s=>{const d=s.exists?s.data():null;ACC={members:JSON.parse(JSON.stringify((d&&d.members)||{})),teams:[...((d&&d.teams)||[])],codes:{...((d&&d.codes)||{})}};if(!s.metadata.fromCache)accLoaded=true;renderTeam();renderAcc();updateMine();migrateCodes();maybeOnboard();if(accLoaded&&$('obModal').hidden)maybeProfiles()},()=>{});
+  if(IS_OWNER)db.doc('secret/codes').onSnapshot(s=>{if(s.metadata.fromCache)return;SECRET={...((s.exists&&s.data().codes)||{})};secretLoaded=true;renderAcc();migrateCodes();(async()=>{for(const [t,v] of Object.entries(SECRET))if(v)await addKey(t,v,true);keysChanged()})()},()=>{});
+  if(IS_OWNER)db.collection('people').onSnapshot(s=>{SEEN=s.docs.map(x=>x.id);renderAcc()},()=>{});
+  else if(ME){try{const g=await db.doc('people/'+ME).get();if(!g.exists)await db.doc('people/'+ME).set({seen:Date.now()})}catch{}}
+})();
+$('accAddTeam').onclick=()=>{const t=$('accNewTeam').value.trim();if(!t||!TDB)return;if(!(ACC.teams||[]).includes(t))ACC.teams=[...(ACC.teams||[]),t];$('accNewTeam').value='';saveAcc()};
+$('accNewTeam').addEventListener('keydown',e=>{if(e.key==='Enter')$('accAddTeam').click()});
+$('accPanel').addEventListener('focusout',async e=>{const i=e.target.closest('[data-acccode]');if(!i)return;const t=i.dataset.acccode,v=i.value.trim();if((SECRET[t]||'')===v)return;
+  const locked=RAWR.some(r=>r.enc&&r.team===t)||RAWP.some(d=>d.enc&&d.team===t);
+  if(!v&&locked){i.value=SECRET[t]||'';$('accMsg').textContent=`${t} has locked routes or robots, so it needs a code. Change it instead of clearing it.`;return}
+  if(locked&&SECRET[t]){$('accMsg').textContent=`Re-locking ${t} with the new code…`;try{await rekeyTeam(t,v.toLowerCase())}catch(e){i.value=SECRET[t]||'';$('accMsg').textContent='Could not change the code. Nothing was changed.';return}}
+  const c={...(ACC.codes||{})},s={...SECRET};if(v){s[t]=v;c[t]=await hashCode(v)}else{delete s[t];delete c[t]}SECRET=s;ACC.codes=c;saveSecret();saveAcc();if(v&&!locked)addKey(t,v)});
+$('joinBtn').onclick=async()=>{const v=$('joinCode').value.trim();if(!v)return;if(!TDB){$('joinMsg').textContent='Sign in (top right) to join a team.';return}const h=await hashCode(v),c=ACC.codes||{},t=Object.keys(c).find(k=>c[k]===h);
+  if(!t){$('joinMsg').textContent='That code did not match a team.';return}
+  const j=joinedMap();j[t]=h;JOINED=j;$('joinCode').value='';$('joinMsg').textContent=`Unlocking ${t}…`;await addKey(t,v);$('joinMsg').textContent=`Joined ${t}.`;renderTeam();updateMine()};
+$('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click()});
+let qsT=0;const qsSay=t=>{$('qsMsg').textContent=t;clearTimeout(qsT);qsT=setTimeout(()=>{$('qsMsg').textContent=''},4000)};
+$('qsNew').onclick=()=>{$('newR').click();qsSay('New route started. Ctrl+Z brings the old one back.')};
+$('qsSave').onclick=()=>{$('saveR').click();qsSay(`Saved "${S.name}" in this browser.`)};
+$('qsTeam').onclick=async()=>{if(!TDB){qsSay('Sign in (top right) to save to the team library.');return}if(!$('tmName').value.trim()){qsSay('Set your team in Saved routes first.');return}
+  $('tmMsg').textContent='';await $('tmSave').onclick();qsSay($('tmMsg').textContent||'Saved to the team library.')};
+let obDone=false;
+function maybeOnboard(){if(obDone||!TDB||!accLoaded)return;const teams=Object.keys(ACC.codes||{}).sort();if(!teams.length)return;obDone=true;
+  const last=(()=>{try{return localStorage.getItem('autolotl.team')||''}catch{return ''}})();
+  $('obTeam').innerHTML=teams.map(t=>`<option value="${esc(t)}" ${t===last?'selected':''}>${esc(t)}</option>`).join('');$('obModal').hidden=false;setTimeout(()=>$('obCode').focus(),50)}
+$('obForm').addEventListener('submit',async e=>{e.preventDefault();const t=$('obTeam').value,v=$('obCode').value.trim();if(!v){$('obMsg').textContent='Type the join code.';return}
+  const h=await hashCode(v);if((ACC.codes||{})[t]!==h){$('obMsg').textContent=`That code isn't right for ${t}.`;return}
+  const j=joinedMap();j[t]=h;JOINED=j;try{localStorage.setItem('autolotl.team',t)}catch{}
+  $('obMsg').textContent='Unlocking…';await addKey(t,v);$('obMsg').textContent='';
+  $('tmName').value=t;$('obModal').hidden=true;renderTeam();updateMine();maybeProfiles()});
+$('obSkip').onclick=()=>{$('obModal').hidden=true;maybeProfiles()};
+$('obModal').addEventListener('keydown',e=>{if(e.key==='Escape'){$('obModal').hidden=true;maybeProfiles()}});
+$('accPanel').addEventListener('click',e=>{const rt=e.target.closest('[data-accrmteam]'),rm=e.target.closest('[data-accrm]'),add=e.target.closest('[data-accadd]');
+  if(rt){const t=rt.dataset.accrmteam;ACC.teams=(ACC.teams||[]).filter(x=>x!==t);saveAcc()}
+  if(rm){delete ACC.members[rm.dataset.accrm];saveAcc()}
+  if(add){const id=add.dataset.accadd;if(!ACC.members[id])ACC.members[id]=[];$('accSearch').value='';$('accHits').innerHTML='';saveAcc()}});
+$('accPanel').addEventListener('change',e=>{const cb=e.target.closest('[data-accm]');if(!cb)return;const id=cb.dataset.accm,t=cb.dataset.acct,l=new Set(ACC.members[id]||[]);cb.checked?l.add(t):l.delete(t);ACC.members[id]=[...l];saveAcc()});
+async function accSearch(){const q=$('accSearch').value.trim();if(!USR||!USR.search){$('accHits').innerHTML='<p class="note">People search is not available here.</p>';return}
+  let hits=[];try{hits=await USR.search(q)||[]}catch{}hits=hits.filter(h=>h&&h.id&&!(ACC.members||{})[h.id]).slice(0,8);
+  $('accHits').innerHTML=hits.length?hits.map(h=>`<button data-accadd="${esc(h.id)}">${esc(h.name||h.email||'Someone')}${h.email&&h.name?` <span class="note">${esc(h.email)}</span>`:''}</button>`).join(''):(q?'<p class="note">Nobody found. They need to open Autolotl and sign in once first.</p>':'')}
+$('accSearch').addEventListener('focus',accSearch);
+$('accSearch').addEventListener('input',()=>{clearTimeout(accTimer);accTimer=setTimeout(accSearch,250)});
+function doLocRen(k){const i=$('saved').querySelector('[data-lrenin]'),n=cleanName(i&&i.value);locRen=null;
+  if(n&&n!==k){const o=loadAll();if(o[n]){renderSaved();return}o[n]={...o[k],name:n};delete o[k];storeAll(o);if(S.name===k){S.name=n;renderHead();renderCode()}}renderSaved()}
+$('saved').addEventListener('click',e=>{const a=e.target.closest('[data-lren]'),ok=e.target.closest('[data-lrenok]'),x=e.target.closest('[data-lrenx]');
+  if(a){locRen=a.dataset.lren;renderSaved()}else if(x){locRen=null;renderSaved()}else if(ok)doLocRen(ok.dataset.lrenok)});
+$('saved').addEventListener('keydown',e=>{const i=e.target.closest('[data-lrenin]');if(!i)return;if(e.key==='Enter')doLocRen(i.dataset.lrenin);if(e.key==='Escape'){locRen=null;renderSaved()}});
+async function doTeamRen(id){const msg=$('tmMsg'),r=TROWS.find(x=>x.id===id),i=$('tmRoutes').querySelector('[data-trenin]'),n=cleanName(i&&i.value);tmRen=null;
+  if(!r||!n||n===r.name){renderTeam();return}
+  if(TROWS.some(x=>x.team===r.team&&x.name===n)){msg.textContent=`${r.team} already has a route called ${n}.`;renderTeam();return}
+  let st;try{st=JSON.parse(r.route)}catch{msg.textContent='That route could not be read.';renderTeam();return}st.name=n;
+  try{const nid=await putRoute(r.team,n,r.kind,JSON.stringify(st));if(nid!==id)await TDB.doc('routes/'+id).delete();msg.textContent=`Renamed to ${n}.`}
+  catch(err){if(err&&err.code==='invalid_argument'){tmCanWrite=false;msg.textContent='You can open team routes but not rename them.'}else msg.textContent='Could not rename right now. Try again in a moment.'}
+  renderTeam()}
+$('tmRoutes').addEventListener('click',e=>{const a=e.target.closest('[data-tren]'),ok=e.target.closest('[data-trenok]'),x=e.target.closest('[data-trenx]');
+  if(a){tmRen=a.dataset.tren;renderTeam();const ri=$('tmRoutes').querySelector('[data-trenin]');if(ri){ri.focus();ri.select()}}else if(x){tmRen=null;renderTeam()}else if(ok)doTeamRen(ok.dataset.trenok)});
+$('tmRoutes').addEventListener('keydown',e=>{const i=e.target.closest('[data-trenin]');if(!i)return;if(e.key==='Enter')doTeamRen(i.dataset.trenin);if(e.key==='Escape'){tmRen=null;i.blur();renderTeam()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;const t=b.dataset.goto;if(t==='steps')renderSteps();showTab(t);if(t==='code')renderCode()});
+$('tmSave').onclick=async()=>{const msg=$('tmMsg'),team=$('tmName').value.trim();
+  if(!team){msg.textContent='Type your team name first.';$('tmName').focus();return}
+  if(!tmAllowed(team)){msg.textContent=`You haven't been given access to ${team}. Ask the app owner to add you.`;return}
+  try{localStorage.setItem('autolotl.team',team)}catch{}
+  if(!TDB)return;const b=$('tmSave');b.disabled=true;msg.textContent='Saving…';
+  try{const old=TROWS.find(r=>r.team===team&&r.name===S.name);const id=await putRoute(team,S.name,S.kind,JSON.stringify(S));if(old&&old.id!==id)await TDB.doc('routes/'+old.id).delete();msg.textContent=`Saved "${S.name}" for ${team}. Only ${team} can open it.`}
+  catch(e){if(e&&e.code==='invalid_argument'){tmCanWrite=false;renderTeam();msg.textContent='You can open team routes but not save them. Ask the app owner to give you Contributor access.'}
+    else if(e&&e.code==='quota_exceeded')msg.textContent='The team library is full. Delete some old routes first.';
+    else msg.textContent='Could not save right now. Try again in a moment.'}
+  b.disabled=false};
+$('tmRoutes').addEventListener('click',async e=>{const o=e.target.closest('[data-topen]'),d=e.target.closest('[data-tdel]'),msg=$('tmMsg');
+  if(o){const r=TROWS.find(x=>x.id===o.dataset.topen);if(!r)return;let st;try{st=JSON.parse(r.route)}catch{msg.textContent='That route could not be read.';return}
+    if(!st||!Array.isArray(st.steps)||!st.start){msg.textContent='That route could not be read.';return}
+    commit();S=st;S.spots=S.spots||[];sel=-1;renderAll();showTab('code');msg.textContent=''}
+  if(d){const id=d.dataset.tdel;if(tmDelArm!==id){tmDelArm=id;renderTeam();setTimeout(()=>{if(tmDelArm===id){tmDelArm=null;renderTeam()}},3000);return}
+    tmDelArm=null;try{await TDB.doc('routes/'+id).delete();msg.textContent='Deleted from the team library.'}catch(err){if(err&&err.code==='invalid_argument'){tmCanWrite=false;renderTeam();msg.textContent='You can open team routes but not delete them.'}else msg.textContent='Could not delete right now.'}}});
+/* ---------- robot profiles ---------- */
+const WHEELS={NEW_2:2.125,NEW_275:2.75,OLD_275:2.75,NEW_275_HALF:2.744,NEW_325:3.25,OLD_325:3.25,NEW_325_HALF:3.246,NEW_4:4,OLD_4:4.18,NEW_4_HALF:3.995};
+var ACTIVE=null,pfSaveT=0,LPK='autolotl.profiles',APK='autolotl.activeProfile';
+let PROFILES=[],pfShown=false,pfEdit=null,pfDelArm=null,pfFound=null;
+const localProfiles=()=>{try{return JSON.parse(localStorage.getItem(LPK)||'{}')||{}}catch{return {}}};
+const storeLocalProfiles=o=>{try{localStorage.setItem(LPK,JSON.stringify(o))}catch{}};
+function PV(){const d=(ACTIVE&&ACTIVE.drive)||{};const rpm=+d.rpm||450,w=+d.wheel||2.75;return Math.max(20,Math.min(120,rpm/60*Math.PI*w))}
+function PW(){const d=(ACTIVE&&ACTIVE.drive)||{};const tr=+d.track||10.6;return Math.max(120,Math.min(900,2*PV()/tr*180/Math.PI*0.52))}
+const stripC=t=>String(t||'').replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'');
+const csv=v=>String(v||'').split(',').map(x=>x.trim()).filter(Boolean);
+function parseProfile(chas,mot,auto){
+  const au=stripC(auto),all=stripC(chas)+'\n'+stripC(mot)+'\n'+au,f={names:{...NM0,rollers:[...NM0.rollers],liftMotors:[...NM0.liftMotors]},drive:{},pid:{},odom:'',heights:null,found:[]};
+  let m=all.match(/lemlib::Drivetrain\s+\w+\s*\(([\s\S]*?)\)\s*;/);
+  if(m){const a=m[1].split(',').map(x=>x.trim());
+    if(a[0])f.names.left=a[0].replace(/[&\s]/g,'');if(a[1])f.names.right=a[1].replace(/[&\s]/g,'');
+    if(!isNaN(parseFloat(a[2])))f.drive.track=parseFloat(a[2]);
+    const wm=(a[3]||'').match(/Omniwheel::(\w+)/);f.drive.wheel=wm&&WHEELS[wm[1]]?WHEELS[wm[1]]:(parseFloat(a[3])||undefined);
+    if(!isNaN(parseFloat(a[4])))f.drive.rpm=parseFloat(a[4]);f.found.push('drivetrain')}
+  for(const x of all.matchAll(/lemlib::ControllerSettings\s+(\w+)\s*\(([\s\S]*?)\)\s*;/g)){const v=x[2].split(',').map(s=>parseFloat(s));f.pid[/ang|turn/i.test(x[1])?'ang':'lat']=v.slice(0,3);f.found.push(x[1])}
+  const tw=[...all.matchAll(/lemlib::TrackingWheel\s+(\w+)/g)].map(x=>x[1]),imu=(all.match(/pros::(?:Imu|IMU)\s+(\w+)/)||[])[1];
+  f.odom=[tw.length?`${tw.length} tracking wheel${tw.length>1?'s':''} (${tw.join(', ')})`:'no tracking wheels (motor encoders)',imu?`IMU ${imu}`:'no IMU'].join(', ');if(tw.length||imu)f.found.push('odom');
+  m=au.match(/(\w+)\.moveToPoint\(/)||all.match(/lemlib::Chassis\s+(\w+)/);if(m)f.names.chassis=m[1];
+  const motors=[...all.matchAll(/pros::Motor\s+(\w+)\s*\(/g)].map(x=>x[1]),groups=[...all.matchAll(/pros::MotorGroup\s+(\w+)\s*\(/g)].map(x=>x[1]);
+  const pistons=[...all.matchAll(/pros::adi::(?:DigitalOut|Pneumatics)\s+(\w+)/g)].map(x=>x[1]),dists=[...all.matchAll(/pros::Distance\s+(\w+)/g)].map(x=>x[1]);
+  if(!/Drivetrain/.test(f.found.join())){const l=groups.find(n=>/left/i.test(n)),r=groups.find(n=>/right/i.test(n));if(l)f.names.left=l;if(r)f.names.right=r}
+  const used={};for(const x of au.matchAll(/^\s*(\w+)\.move\((-?\d+)\)/gm)){(used[x[1]]=used[x[1]]||[]).push(+x[2])}
+  const pool=[...new Set([...Object.keys(used),...motors,...groups])];
+  const claw=pool.find(n=>/claw|clamp|grab|mogo|grip/i.test(n));if(claw)f.names.claw=claw;
+  const liftM=pool.filter(n=>/lift|arm|four|lb\b|ladybrown/i.test(n)&&n!==claw);if(liftM.length)f.names.liftMotors=liftM;else if(pool.length)f.names.liftMotors=[];
+  const rol=pool.filter(n=>/intake|roller|toggle|conveyor|hood|hook/i.test(n)&&n!==claw&&!liftM.includes(n));
+  if(rol.length){f.names.rollers=rol;const vals=(used[rol[0]]||[]).filter(v=>v);if(vals.length){const neg=vals.filter(v=>v<0).length;f.names.rollOn=neg>=vals.length-neg?-127:127}}
+  const sm=au.match(/(\w+)\.get\(\)\s*<\s*\d+/);if(sm)f.names.sensor=sm[1];else{const d=dists.find(n=>/claw|clamp|grab|mogo/i.test(n));if(d)f.names.sensor=d}
+  if(f.names.claw&&f.names.sensor){const cm=au.match(new RegExp(RQ(f.names.sensor)+'\\.get\\(\\)\\s*<\\s*\\d+\\s*\\)\\s*\\{\\s*'+RQ(f.names.claw)+'\\.move\\((-?\\d+)\\)'));if(cm&&+cm[1])f.names.clawClose=+cm[1]>0?127:-127}
+  const asg={};for(const x of au.matchAll(/^\s*([A-Za-z_]\w*)\s*=\s*\d+\s*;/gm)){if(!/^(time|i|j|t|n|timer|count)$/i.test(x[1]))asg[x[1]]=(asg[x[1]]||0)+1}
+  const lv=Object.keys(asg).sort((a,b)=>asg[b]-asg[a])[0];if(lv)f.names.lift=lv;
+  if(f.names.lift){const hs={};for(const x of all.matchAll(new RegExp(RQ(f.names.lift)+'\\s*==\\s*(\\d+)\\s*\\)\\s*\\{?\\s*(\\w+)\\s*=\\s*(-?[\\d.]+)','g'))){if(x[2]===f.names.lift||x[1] in hs)continue;hs[x[1]]=+x[3]}if(Object.keys(hs).length){f.heights=hs;f.found.push('lift heights')}}
+  const pu=au.match(/(\w+)\.set_value\(/);if(pu)f.names.piston=pu[1];else if(pistons[0])f.names.piston=pistons[0];
+  return f}
+function profSummary(p){const d=p.drive||{};return [d.rpm&&`${d.rpm} rpm`,d.wheel&&`${d.wheel}" wheels`,d.track&&`${d.track}" track`].filter(Boolean).join(' · ')||'default drivetrain'}
+function applyProfile(p,quiet){ACTIVE=p||null;
+  NM={...NM0,...((p&&p.names)||{})};NM.rollers=csv(NM.rollers&&NM.rollers.join?NM.rollers.join(','):NM.rollers);NM.liftMotors=csv(NM.liftMotors&&NM.liftMotors.join?NM.liftMotors.join(','):NM.liftMotors);
+  for(const k of Object.keys(HEIGHTS))delete HEIGHTS[k];Object.assign(HEIGHTS,(p&&p.heights&&Object.keys(p.heights).length)?p.heights:H0);
+  if(p&&p.robot){RBT={...RDEF,...p.robot};renderRobotCfg();PICK_R=GOAL_R=RBT.tol;try{localStorage.setItem('autolotl.robot',JSON.stringify(RBT))}catch{}}
+  try{if(p)localStorage.setItem(APK,JSON.stringify(p));else localStorage.removeItem(APK)}catch{}
+  $('profBtn').textContent=p?`🤖 ${p.team} · ${p.name}`:'🤖 Choose robot';
+  if(!quiet&&S){if(play)stopPlay();renderAll()}}
+function pfVisible(){const own=IS_OWNER;return PROFILES.filter(p=>own||tmAllowed(p.team))}
+function pfTeams(){const t=new Set([...Object.keys(ACC.codes||{}),...(ACC.teams||[]),...TROWS.map(r=>r.team),...PROFILES.map(p=>p.team)].filter(Boolean));const mt=myTeams();return [...t].filter(x=>mt===null||mt.includes(x)).sort()}
+function renderPfList(){const L=pfVisible();
+  $('pfBody').innerHTML=`<p class="note" style="margin:0 0 12px">A robot profile teaches Autolotl your robot: its speed, size, motor names and lift heights. The code it writes then matches your codebase.</p>
+  <div style="display:grid;gap:8px">${L.length?L.map(p=>`<div class="pfCard${ACTIVE&&ACTIVE.id===p.id?' on':''}"><div style="flex:1"><b>${esc(p.name)}</b> <span class="note">${esc(p.team)}${p.local?' · this browser only':''}</span><br><span class="note">${esc(profSummary(p))}</span></div><button class="pri" data-pfuse="${esc(p.id)}">Use</button><button data-pfedit="${esc(p.id)}">Edit</button><button data-pfdel="${esc(p.id)}" aria-label="Delete profile">${pfDelArm===p.id?'Delete?':'✕'}</button></div>`).join(''):'<p class="note">No robot profiles for your team yet. Create one to get started.</p>'}</div>
+  <div class="row" style="margin:14px 0 0"><button class="pri" id="pfNew">+ Create robot profile</button><button id="pfDefault">Use default robot</button><button id="pfClose" style="margin-left:auto">Close</button></div>`;
+  $('pfTitle').textContent='Choose your robot'}
+const PFF=[['track','Track width (in)'],['wheel','Wheel size (in)'],['rpm','Drive RPM'],['lat','Lateral PID (kP, kI, kD)'],['ang','Angular PID (kP, kI, kD)'],['odom','Odometry'],['chassis','Chassis object'],['left','Left motor group'],['right','Right motor group'],['claw','Claw motor'],['clawClose','Claw close power'],['sensor','Claw distance sensor'],['rollers','Roller motors'],['rollOn','Rollers-on power'],['lift','Lift variable'],['liftMotors','Lift motors'],['heights','Lift positions (Height: ticks)'],['piston','Piston'],['L','Robot length (in)'],['W','Robot width (in)'],['pick','Center to pin (in)'],['score','Center to goal (in)'],['clawSide','Claw side'],['tol','Pick up / score tolerance (in)']];
+function pfFieldVals(p){const n={...NM0,...((p&&p.names)||{})},d=(p&&p.drive)||{},r={...RDEF,...((p&&p.robot)||{})},pd=(p&&p.pid)||{};
+  return {track:d.track??'',wheel:d.wheel??'',rpm:d.rpm??'',lat:(pd.lat||[]).join(', '),ang:(pd.ang||[]).join(', '),odom:(p&&p.odom)||'',chassis:n.chassis,left:n.left,right:n.right,claw:n.claw,clawClose:n.clawClose,sensor:n.sensor,rollers:[].concat(n.rollers).join(', '),rollOn:n.rollOn,lift:n.lift,liftMotors:[].concat(n.liftMotors).join(', '),heights:Object.entries((p&&p.heights)||H0).map(([k,v])=>`${k}:${v}`).join(', '),piston:n.piston,L:r.L,W:r.W,pick:r.pick,score:r.score,clawSide:r.claw,tol:r.tol}}
+function pfInput(k,v){if(k==='clawClose'||k==='rollOn')return `<select id="pf_${k}"><option value="127" ${+v===127?'selected':''}>127</option><option value="-127" ${+v===-127?'selected':''}>-127</option></select>`;
+  if(k==='clawSide')return `<select id="pf_${k}"><option value="back" ${v==='back'?'selected':''}>Back</option><option value="front" ${v==='front'?'selected':''}>Front</option></select>`;
+  return `<input id="pf_${k}" value="${esc(v??'')}" autocomplete="off" spellcheck="false">`}
+function renderPfForm(p){pfEdit=p||null;const teams=pfTeams(),last=(()=>{try{return localStorage.getItem('autolotl.team')||''}catch{return ''}})(),tm=(p&&p.team)||last,v=pfFieldVals(p);
+  $('pfTitle').textContent=p&&p.id?`Edit ${p.name}`:'Create a robot profile';
+  $('pfBody').innerHTML=`<div class="row" style="align-items:end"><label class="pfl">Team${teams.length?`<select id="pfTeam">${teams.map(t=>`<option ${t===tm?'selected':''}>${esc(t)}</option>`).join('')}</select>`:`<input id="pfTeam" value="${esc(tm)}" placeholder="e.g. 15442X">`}</label><label class="pfl" style="flex:1">Robot name<input id="pfName" value="${esc((p&&p.name)||'')}" placeholder="e.g. Worlds bot"></label></div>
+  <p class="note" style="margin:4px 0 10px">Paste or upload your code. Autolotl reads it right here in your browser and fills in the settings below. Only the settings and your sample auton are saved.</p>
+  <div class="pfUp">${[['pfChassis','PID + odometry','Your chassis file: drivetrain, PID and tracking wheels (chassis.cpp)'],['pfMotors','Motor setup','Where your motors, sensors and pistons are declared, plus your lift code (main.cpp)'],['pfSample','Sample auton','One autonomous function you already use']].map(([id,t,h])=>`<div><b>${t}</b><p class="note" style="margin:2px 0 6px">${h}</p><input type="file" accept=".cpp,.hpp,.h,.c,.txt" data-pffile="${id}"><textarea id="${id}" class="code" spellcheck="false" placeholder="Paste code here">${id==='pfSample'&&p&&p.sample?esc(p.sample):''}</textarea></div>`).join('')}</div>
+  <div class="row" style="margin:10px 0"><button class="pri" id="pfRead">Read my code</button><span class="note" id="pfFound" style="margin:0"></span></div>
+  <div class="pfGrid">${PFF.map(([k,l])=>`<label class="pfl">${l}${pfInput(k,v[k])}</label>`).join('')}</div>
+  <label class="note" style="display:flex;gap:6px;align-items:center;margin:10px 0 0"><input type="checkbox" id="pfOpenSample" ${p&&p.id?'':'checked'}> Open my sample auton as a route after saving</label>
+  <p class="note" id="pfMsg" role="status"></p>
+  <div class="row" style="margin:6px 0 0"><button class="pri" id="pfSave">Save profile</button><button id="pfBack">Back</button></div>`}
+function pfCollect(){const g=k=>{const e=$('pf_'+k);return e?e.value.trim():''},num2=k=>{const v=parseFloat(g(k));return isNaN(v)?undefined:v},trip=k=>csv(g(k)).map(Number).filter(x=>!isNaN(x));
+  const hs={};for(const pr of csv(g('heights'))){const [a,b]=pr.split(':').map(x=>x.trim());if(a!==''&&!isNaN(+a)&&!isNaN(+b))hs[+a]=+b}
+  return {team:$('pfTeam').value.trim(),name:$('pfName').value.trim(),drive:{track:num2('track'),wheel:num2('wheel'),rpm:num2('rpm')},pid:{lat:trip('lat'),ang:trip('ang')},odom:g('odom'),
+    names:{chassis:g('chassis')||NM0.chassis,left:g('left')||NM0.left,right:g('right')||NM0.right,claw:g('claw')||NM0.claw,clawClose:+g('clawClose')||127,sensor:g('sensor')||NM0.sensor,rollers:csv(g('rollers')),rollOn:+g('rollOn')||-127,lift:g('lift'),liftMotors:csv(g('liftMotors')),piston:g('piston')||NM0.piston},
+    heights:Object.keys(hs).length?hs:null,robot:{L:num2('L')||15,W:num2('W')||15,pick:num2('pick')??8,score:num2('score')??8,claw:g('clawSide')||'back',tol:num2('tol')||3}}}
+async function pfSaveProfile(){const msg=$('pfMsg'),p=pfCollect();
+  if(!p.team){msg.textContent='Pick your team.';return}if(!p.name){msg.textContent='Give the robot a name.';$('pfName').focus();return}
+  const sample=$('pfSample').value.trim();if(sample)p.sample=sample.slice(0,60000);else if(pfEdit&&pfEdit.sample)p.sample=pfEdit.sample;
+  p.id=tmId(p.team,p.name);p.updated=Date.now();
+  let saved=false;if(TDB){try{await putProfile(p);saved=true}catch(e){}}
+  if(pfEdit&&pfEdit.id&&pfEdit.id!==p.id)await pfDelete(pfEdit,true);
+  if(!saved){const o=localProfiles();o[p.id]={...p,local:true};storeLocalProfiles(o);p.local=true;mergeProfiles()}
+  applyProfile(p);$('pfModal').hidden=true;
+  if($('pfOpenSample').checked&&p.sample){$('imp').value=p.sample;$('doImp').click();showTab('code')}
+  qsSay(saved?`Robot profile "${p.name}" saved for ${p.team}.`:`Saved "${p.name}" in this browser only (you need Editor access to share profiles with your team).`)}
+async function pfDelete(p,silent){if(!p)return;if(p.local){const o=localProfiles();delete o[p.id];storeLocalProfiles(o);mergeProfiles()}
+  else if(TDB){try{await TDB.doc('profiles/'+p.id).delete()}catch(e){if(!silent)$('pfBody').insertAdjacentHTML('beforeend','<p class="note">You can only delete profiles with Editor access.</p>')}}
+  if(ACTIVE&&ACTIVE.id===p.id&&!silent)applyProfile(null)}
+let DBPROF=[];
+function mergeProfiles(){const loc=Object.values(localProfiles());PROFILES=[...DBPROF,...loc.filter(l=>!DBPROF.some(d=>d.id===l.id))];
+  if(ACTIVE){const fresh=PROFILES.find(p=>p.id===ACTIVE.id);if(fresh&&fresh.updated>(ACTIVE.updated||0))applyProfile(fresh)}
+  if(!$('pfModal').hidden&&!pfEditing())renderPfList()}
+const pfEditing=()=>!!$('pfName');
+function openProfiles(){pfDelArm=null;renderPfList();$('pfModal').hidden=false}
+function maybeProfiles(){if(pfShown||!TDB)return;pfShown=true;openProfiles()}
+$('profBtn').onclick=openProfiles;
+$('pfModal').addEventListener('click',async e=>{const t=e.target,id=k=>t.closest('['+k+']')?.getAttribute(k);
+  if(t.id==='pfClose'){$('pfModal').hidden=true;return}
+  if(t.id==='pfDefault'){applyProfile(null);$('pfModal').hidden=true;return}
+  if(t.id==='pfNew'){renderPfForm(null);return}
+  if(t.id==='pfBack'){renderPfList();return}
+  if(t.id==='pfSave'){t.disabled=true;await pfSaveProfile();t.disabled=false;return}
+  if(t.id==='pfRead'){pfFound=parseProfile($('pfChassis').value,$('pfMotors').value,$('pfSample').value);const cur=pfCollect(),f=pfFound;
+    const merged={team:cur.team,name:cur.name,drive:{...cur.drive,...Object.fromEntries(Object.entries(f.drive).filter(([,v])=>v!=null))},pid:{...cur.pid,...f.pid},odom:f.odom||cur.odom,names:{...cur.names,...f.names},heights:f.heights||cur.heights,robot:cur.robot};
+    const keep={chassis:$('pfChassis').value,motors:$('pfMotors').value,sample:$('pfSample').value,team:cur.team,name:cur.name};renderPfForm({...(pfEdit||{}),...merged,id:pfEdit&&pfEdit.id});
+    $('pfChassis').value=keep.chassis;$('pfMotors').value=keep.motors;$('pfSample').value=keep.sample;$('pfName').value=keep.name;if(keep.team)$('pfTeam').value=keep.team;
+    $('pfFound').textContent=f.found.length?`Found: ${[...new Set(f.found)].join(', ')}. Check the settings below.`:'Couldn\'t find LemLib setup. Fill in the settings below by hand.';return}
+  const u=id('data-pfuse');if(u){const p=PROFILES.find(x=>x.id===u);if(p){applyProfile(p);$('pfModal').hidden=true;qsSay(`Using ${p.team} · ${p.name}.`)}return}
+  const ed=id('data-pfedit');if(ed){renderPfForm(PROFILES.find(x=>x.id===ed));return}
+  const dl=id('data-pfdel');if(dl){if(pfDelArm!==dl){pfDelArm=dl;renderPfList();return}pfDelArm=null;await pfDelete(PROFILES.find(x=>x.id===dl));renderPfList()}});
+$('pfModal').addEventListener('change',e=>{const f=e.target.closest('[data-pffile]');if(!f||!f.files[0])return;const ta=$(f.dataset.pffile),r=new FileReader();r.onload=()=>{ta.value=(ta.value?ta.value+'\n\n':'')+String(r.result)};r.readAsText(f.files[0])});
+$('pfModal').addEventListener('keydown',e=>{if(e.key==='Escape')$('pfModal').hidden=true});
+(async()=>{const c=window.claude;if(!c||!c.use)return;let db=null;try{db=await c.use('db')}catch{}if(!db)return;
+  db.collection('profiles').onSnapshot(s=>{RAWP=s.docs.map(d=>({id:d.id,...(d.data()||{})}));decodeProfiles()},()=>{})})();
+mergeProfiles();
+try{const a=JSON.parse(localStorage.getItem(APK)||'null');if(a&&a.names)applyProfile(a,true)}catch{}
+
+function start(d){setTimeout(()=>setVMode(VMODE));
+  if(d&&d.F)F=fixF(d.F);if(d&&d.S){S=dropOld(d.S);S.kind=S.kind||'match';sel=d.sel??-1;mode=d.mode||'fwd'}
+  else{S=blank('match')}
+  $('imp').value='';renderAll();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>{const r=document.documentElement,b=document.getElementById('themeBtn');let t=null;try{t=localStorage.getItem('autolotl.theme')}catch{}
+const cur=()=>t||r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const apply=()=>{if(t)r.dataset.at=t;else delete r.dataset.at;b.textContent=cur()==='dark'?'☀ Light':'☾ Dark'};
+b.onclick=()=>{t=cur()==='dark'?'light':'dark';try{localStorage.setItem('autolotl.theme',t)}catch{}apply()};
+new MutationObserver(apply).observe(r,{attributes:true,attributeFilter:['data-theme']});apply()}</script>
+</body>
+</html>

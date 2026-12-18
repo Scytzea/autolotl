@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Paste this into Firebase console → Firestore Database → Rules, then press Publish.
+// Change the email below if a different Google account should manage team codes
+// (it must match "owner" in firebase-config.js).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'omer.kamran001@gmail.com';
+    }
+
+    // Team list and hashed join codes: everyone signed in reads, only the owner changes.
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+
+    // Plain join codes: only the owner.
+    match /secret/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    // Who has signed in (for the owner's Team access panel).
+    match /people/{uid} {
+      allow read: if isOwner() || (signedIn() && request.auth.uid == uid);
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Routes and robot profiles. Each team's are encrypted with its join code inside the app,
+    // so other teams can't read them. Every saved item must say which team it belongs to.
+    match /routes/{docId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.team is string;
+      allow delete: if signedIn();
+    }
+    match /profiles/{docId} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.team is string;
+      allow delete: if signedIn();
+    }
+
+    // Everything else is closed.
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}
